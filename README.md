@@ -50,4 +50,4 @@ A new tool needs a search title and description in `src/config/tool-seo.ts` and 
 
 ## Deploy
 
-The site is the Vercel project `utilbox`. `NEXT_PUBLIC_SITE_URL` is set there. Publish the current folder with `npx vercel deploy --prod`.
+The site runs on Render (service `tool`) at https://tools.aialap.com. Every push to `main` deploys it. `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_CONTACT_EMAIL` are set in the service's Environment tab; deploy again after changing them.

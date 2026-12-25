@@ -14,6 +14,8 @@ export function GoogleScripts() {
     `gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied',region:${JSON.stringify(CONSENT_REGIONS)},wait_for_update:500});`,
     "gtag('js',new Date());",
     ...[GA_ID, GOOGLE_ADS_ID].filter(Boolean).map((id) => `gtag('config',${JSON.stringify(id)});`),
+    // Ads follow the page, not what the visitor looked at on other sites. Must be set before adsbygoogle.js loads.
+    ADSENSE_CLIENT && "(window.adsbygoogle=window.adsbygoogle||[]).requestNonPersonalizedAds=1;",
   ].join("");
   return (
     <>
