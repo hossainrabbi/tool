@@ -8,6 +8,8 @@ import {
   Sparkles,
   Trash2,
 } from "lucide-react";
+import { useConfirm } from "@/components/shared/Confirm";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -24,6 +26,7 @@ const SAMPLE_UNICODE = "আমার সোনার বাংলা, আমি 
 
 export function BijoyUnicodeTool() {
   const { locale } = useI18n();
+  const confirm = useConfirm();
   const [unicodeText, setUnicodeText] = useState("");
   const [bijoyText, setBijoyText] = useState("");
   const [copiedSide, setCopiedSide] = useState<"unicode" | "bijoy" | null>(null);
@@ -89,7 +92,8 @@ export function BijoyUnicodeTool() {
             type="button"
             size="sm"
             variant="ghost"
-            onClick={handleClear}
+            disabled={!unicodeText && !bijoyText}
+            onClick={() => confirm(locale === "bn" ? "দুই ঘরের সব লেখা মুছবেন?" : "Clear the text in both boxes?", handleClear)}
             className="gap-1.5"
           >
             <Trash2 className="size-3.5" />
@@ -133,7 +137,7 @@ export function BijoyUnicodeTool() {
                 : "Copy"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="unicode-area"
             rows={10}
             value={unicodeText}
@@ -143,7 +147,6 @@ export function BijoyUnicodeTool() {
                 ? "এখানে ইউনিকোড বাংলা লেখা পেস্ট করুন..."
                 : "Paste Unicode Bengali text here..."
             }
-            className="w-full rounded-lg border border-input bg-background p-3 text-sm leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring/30 resize-y"
           />
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span>
@@ -190,7 +193,7 @@ export function BijoyUnicodeTool() {
                 : "Copy"}
             </Button>
           </div>
-          <textarea
+          <Textarea
             id="bijoy-area"
             rows={10}
             value={bijoyText}
@@ -200,7 +203,7 @@ export function BijoyUnicodeTool() {
                 ? "এখানে বিজয় (SutonnyMJ) লেখা পেস্ট করুন..."
                 : "Paste Bijoy (SutonnyMJ) ANSI text here..."
             }
-            className="w-full rounded-lg border border-input bg-background p-3 text-sm font-mono leading-relaxed focus:outline-none focus:ring-2 focus:ring-ring/30 resize-y"
+            className="font-mono"
           />
           <div className="flex items-center gap-4 text-xs text-muted-foreground">
             <span>

@@ -2,21 +2,26 @@
 
 import React from "react";
 import { ThemeProvider } from "next-themes";
-import { I18nProvider } from "@/lib/i18n/context";
+import { ConfirmProvider } from "@/components/shared/Confirm";
+import { PreviewProvider } from "@/components/preview/Preview";
+import { I18nProvider, useBarePath, type Locale } from "@/lib/i18n/context";
 import { PreferencesProvider } from "@/lib/preferences";
 import { ToolHandoffProvider } from "@/lib/tool-handoff";
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ locale, children }: { locale: Locale; children: React.ReactNode }) {
+  const home = useBarePath() === "/";
   return (
     <ThemeProvider
       attribute="class"
-      defaultTheme="system"
+      defaultTheme="dark"
+      // The home page is designed dark only; other pages follow the visitor.
+      forcedTheme={home ? "dark" : undefined}
       enableSystem
       disableTransitionOnChange
     >
-      <I18nProvider>
+      <I18nProvider locale={locale}>
         <PreferencesProvider>
-          <ToolHandoffProvider>{children}</ToolHandoffProvider>
+          <ConfirmProvider><ToolHandoffProvider><PreviewProvider>{children}</PreviewProvider></ToolHandoffProvider></ConfirmProvider>
         </PreferencesProvider>
       </I18nProvider>
     </ThemeProvider>

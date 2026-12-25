@@ -23,13 +23,13 @@ export function SendToToolButton({
   labelBn,
 }: SendToToolButtonProps) {
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, to } = useI18n();
   const { sendFiles } = useToolHandoff();
 
   const handleSend = () => {
     const file = new File([blob], filename, { type: blob.type || "image/png" });
     sendFiles([file]);
-    router.push(`/tools/${targetSlug}`);
+    router.push(to(`/tools/${targetSlug}`));
   };
 
   return (

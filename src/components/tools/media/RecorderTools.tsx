@@ -2,6 +2,7 @@
 
 import React, { useState } from "react";
 import { Download, Mic, MonitorUp, Square } from "lucide-react";
+import { Check } from "@/components/tools/form";
 import { ErrorNote, Panel, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -93,15 +94,7 @@ function Recorder({ kind }: { kind: "audio" | "video" }) {
       </div>
       <ErrorNote>{error ?? (rec.empty ? L("Nothing was recorded. Record for a little longer and try again.", "কিছু রেকর্ড হয়নি। একটু বেশি সময় রেকর্ড করে আবার চেষ্টা করুন।") : null)}</ErrorNote>
       {kind === "video" && !rec.recording && (
-        <label className="flex cursor-pointer items-center justify-center gap-2 text-xs text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={withMic}
-            onChange={(e) => setWithMic(e.target.checked)}
-            className="accent-primary"
-          />
-          {L("Also record my microphone", "আমার মাইক্রোফোনও রেকর্ড করুন")}
-        </label>
+        <Check checked={withMic} onChange={setWithMic}>{L("Also record my microphone", "আমার মাইক্রোফোনও রেকর্ড করুন")}</Check>
       )}
       <div>
         {rec.recording ? (

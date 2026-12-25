@@ -1,16 +1,18 @@
 "use client";
 
 import React, { useCallback, useEffect, useReducer, useRef, useState } from "react";
+import { useConfirm } from "@/components/shared/Confirm";
+import { NumberInput } from "@/components/tools/digit-input";
 import {
   ArrowDown, ArrowUp, Download, FileOutput, Highlighter, ImagePlus, Loader2, MousePointer2, PenTool, Redo2,
   RotateCw, Signature, Trash2, Type, Undo2, ZoomIn, ZoomOut,
 } from "lucide-react";
 import type { PDFDocumentProxy } from "pdfjs-dist";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, Field, TextArea, useL } from "@/components/tools/ui";
+import { Check, ColorPicker, Field } from "@/components/tools/form";
+import { ErrorNote, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { BnNumber } from "@/components/shared/BnNumber";
+import { BnNumber, toBengaliDigits } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
 import { saveAs } from "@/lib/download";
 import { canvasToBlob, loadImageElement, stripExtension } from "@/lib/image-utils";
@@ -67,6 +69,7 @@ const newId = () => `a${++counter}`;
 
 export function PdfEditorTool() {
   const L = useL();
+  const confirm = useConfirm();
   const [files, setFiles] = useState<File[]>([]);
   const [source, setSource] = useState<{ bytes: ArrayBuffer; doc: PDFDocumentProxy } | null>(null);
   const [thumbs, setThumbs] = useState<Record<number, Blob>>({});
@@ -92,8 +95,9 @@ export function PdfEditorTool() {
   const selected = annotations.find((a) => a.id === selectedId) ?? null;
   const edit = useCallback((fn: (d: Doc) => Doc, key?: string) => dispatch({ type: "edit", edit: fn, key }), []);
   const removeAnnotation = useCallback(
-    (id: string) => edit((d) => ({ ...d, annotations: d.annotations.filter((a) => a.id !== id) })),
-    [edit]
+    (id: string) =>
+      confirm(L("Delete this item from the page?", "পৃষ্ঠা থেকে এটি মুছবেন?"), () => edit((d) => ({ ...d, annotations: d.annotations.filter((a) => a.id !== id) })), L("Undo brings it back.", "আগের অবস্থা বাটনে ফেরত আনা যাবে।")),
+    [edit, confirm, L]
   );
   const changeAnnotation = (next: PdfAnnotation, key?: string) =>
     edit((d) => ({ ...d, annotations: d.annotations.map((a) => (a.id === next.id ? next : a)) }), key);
@@ -101,7 +105,7 @@ export function PdfEditorTool() {
   useEffect(() => {
     if (!source) return;
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [role=dialog]")) return;
+      if ((e.target as HTMLElement | null)?.closest?.("input, textarea, select, [role=dialog], [role=alertdialog]")) return;
       const key = e.key.toLowerCase();
       if ((e.metaKey || e.ctrlKey) && (key === "z" || key === "y")) {
         e.preventDefault();
@@ -225,7 +229,7 @@ export function PdfEditorTool() {
 
   return (
     <div className="space-y-4">
-      <div className="sticky top-[76px] z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-2.5 shadow-sm">
+      <div className="sticky top-[84px] z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card p-2.5 shadow-sm">
         <div className="flex flex-wrap items-center gap-1.5">
           {TOOLS.map(({ id, icon: Icon, en, bn }) => (
             <Button key={id} type="button" size="sm" variant={tool === id ? "default" : "ghost"} aria-pressed={tool === id} aria-label={L(en, bn)} onClick={() => setTool(id)} className="gap-1.5">
@@ -235,8 +239,8 @@ export function PdfEditorTool() {
           <Button type="button" size="sm" variant="ghost" aria-label={L("Signature", "স্বাক্ষর")} onClick={() => setSignatureOpen(true)} className="gap-1.5"><Signature className="size-4" /><span className="hidden sm:inline">{L("Signature", "স্বাক্ষর")}</span></Button>
           <Button type="button" size="sm" variant="ghost" aria-label={L("Image", "ছবি")} onClick={() => stampInput.current?.click()} className="gap-1.5"><ImagePlus className="size-4" /><span className="hidden sm:inline">{L("Image", "ছবি")}</span></Button>
           <input ref={stampInput} type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void insertStamp(f); }} />
-          {tool === "highlight" && <input type="color" value={highlightColor} onChange={(e) => setHighlightColor(e.target.value)} aria-label={L("Highlight color", "হাইলাইটের রঙ")} className="size-8 cursor-pointer rounded border border-border bg-transparent p-0.5" />}
-          {(tool === "text" || tool === "draw") && <input type="color" value={inkColor} onChange={(e) => setInkColor(e.target.value)} aria-label={L("Ink color", "কালির রঙ")} className="size-8 cursor-pointer rounded border border-border bg-transparent p-0.5" />}
+          {tool === "highlight" && <ColorPicker value={highlightColor} onChange={setHighlightColor} aria-label={L("Highlight color", "হাইলাইটের রঙ")} />}
+          {(tool === "text" || tool === "draw") && <ColorPicker value={inkColor} onChange={setInkColor} aria-label={L("Ink color", "কালির রঙ")} />}
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <Button type="button" variant="ghost" className={icon} disabled={!history.past.length} aria-label={L("Undo", "আগের অবস্থা")} onClick={() => dispatch({ type: "undo" })}><Undo2 className="size-4" /></Button>
@@ -255,7 +259,7 @@ export function PdfEditorTool() {
             <TextArea rows={1} value={textTarget ? textTarget.text : textDraft} onChange={(e) => (textTarget ? changeAnnotation({ ...textTarget, text: e.target.value }, `text-${textTarget.id}`) : setTextDraft(e.target.value))} className="py-2" />
           </Field>
           <Field label={L("Size (pt)", "সাইজ (pt)")}>
-            <Input type="number" min={6} max={120} value={textTarget ? textTarget.fontSize : fontSize} onChange={(e) => { const n = Math.min(120, Math.max(1, Number(e.target.value) || 1)); if (textTarget) changeAnnotation({ ...textTarget, fontSize: n }, `size-${textTarget.id}`); else setFontSize(n); }} />
+            <NumberInput min={6} max={120} value={textTarget ? textTarget.fontSize : fontSize} onChange={(v) => { const n = Math.min(120, Math.max(1, Number(v) || 1)); if (textTarget) changeAnnotation({ ...textTarget, fontSize: n }, `size-${textTarget.id}`); else setFontSize(n); }} />
           </Field>
         </div>
       )}
@@ -265,14 +269,12 @@ export function PdfEditorTool() {
         <aside className="rounded-xl border border-border bg-card p-3">
           <div className="mb-3 flex items-center justify-between text-xs">
             <strong>{L("Pages", "পৃষ্ঠা")} (<BnNumber value={pages.length} />)</strong>
-            <button type="button" onClick={() => load([])} className="cursor-pointer text-muted-foreground hover:text-destructive">{L("Close file", "ফাইল বন্ধ")}</button>
+            <button type="button" onClick={() => confirm(L("Close this file?", "ফাইলটি বন্ধ করবেন?"), () => load([]), L("Changes you have not downloaded will be lost.", "ডাউনলোড না করা পরিবর্তন মুছে যাবে।"))} className="cursor-pointer text-muted-foreground hover:text-destructive">{L("Close file", "ফাইল বন্ধ")}</button>
           </div>
           <ol className="flex gap-3 overflow-auto lg:max-h-[75vh] lg:flex-col">
             {pages.map((p, i) => (
               <li key={p.uid} className={cn("w-36 shrink-0 rounded-lg border p-2 lg:w-auto", p.uid === active.uid ? "border-primary bg-primary/5" : "border-border")}>
-                <label className="mb-1.5 flex cursor-pointer items-center gap-1.5 text-xs font-semibold">
-                  <input type="checkbox" checked={p.selected} onChange={() => updatePage(p.uid, (x) => ({ ...x, selected: !x.selected }))} className="accent-primary" /><BnNumber value={i + 1} />
-                </label>
+                <Check checked={p.selected} onChange={() => updatePage(p.uid, (x) => ({ ...x, selected: !x.selected }))}><BnNumber value={i + 1} /></Check>
                 <button type="button" aria-label={`${L("Open page", "পৃষ্ঠা খুলুন")} ${i + 1}`} onClick={() => { setActiveUid(p.uid); setSelectedId(null); }} className="grid h-28 w-full cursor-pointer place-items-center overflow-hidden rounded bg-muted">
                   {thumbs[p.sourceIndex] && (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -283,7 +285,7 @@ export function PdfEditorTool() {
                   <Button type="button" variant="ghost" className="size-7 p-0" disabled={i === 0} aria-label={L("Move earlier", "আগে নিন")} onClick={() => movePage(i, -1)}><ArrowUp className="size-3.5" /></Button>
                   <Button type="button" variant="ghost" className="size-7 p-0" disabled={i === pages.length - 1} aria-label={L("Move later", "পরে নিন")} onClick={() => movePage(i, 1)}><ArrowDown className="size-3.5" /></Button>
                   <Button type="button" variant="ghost" className="size-7 p-0" aria-label={L("Rotate", "ঘোরান")} onClick={() => updatePage(p.uid, (x) => ({ ...x, rotation: (x.rotation + 90) % 360 }))}><RotateCw className="size-3.5" /></Button>
-                  <Button type="button" variant="ghost" className="size-7 p-0" disabled={pages.length === 1} aria-label={L("Delete page", "পৃষ্ঠা মুছুন")} onClick={() => edit((d) => ({ pages: d.pages.filter((x) => x.uid !== p.uid), annotations: d.annotations.filter((a) => a.pageUid !== p.uid) }))}><Trash2 className="size-3.5" /></Button>
+                  <Button type="button" variant="ghost" className="size-7 p-0" disabled={pages.length === 1} aria-label={L("Delete page", "পৃষ্ঠা মুছুন")} onClick={() => confirm(L(`Delete page ${i + 1}?`, `পৃষ্ঠা ${toBengaliDigits(i + 1)} মুছবেন?`), () => edit((d) => ({ pages: d.pages.filter((x) => x.uid !== p.uid), annotations: d.annotations.filter((a) => a.pageUid !== p.uid) })), L("Undo brings it back.", "আগের অবস্থা বাটনে ফেরত আনা যাবে।"))}><Trash2 className="size-3.5" /></Button>
                 </div>
               </li>
             ))}

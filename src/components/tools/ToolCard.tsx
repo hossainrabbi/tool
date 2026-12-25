@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { Star } from "lucide-react";
+import { Link } from "@/components/shared/LocaleLink";
 import { useL } from "@/components/tools/ui";
 import type { ToolDefinition } from "@/config/tools";
 import { catStyle } from "@/lib/cat-style";

@@ -2,7 +2,9 @@
 
 import React, { useMemo, useState } from "react";
 import { RefreshCw } from "lucide-react";
-import { CopyButton, ErrorNote, Field, Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
+import { Field, Range } from "@/components/tools/form";
+import { CopyButton, ErrorNote, Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -106,7 +108,7 @@ export function UuidHashTool() {
       <Segmented value={tab} onChange={setTab} options={[{ id: "uuid", label: "UUID" }, { id: "hash", label: L("SHA hash", "SHA হ্যাশ") }]} />
       {tab === "uuid" ? (
         <Panel>
-          <Field label={<>{L("How many", "কয়টি")}: <BnNumber value={count} /></>}><input type="range" min={1} max={50} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full cursor-pointer accent-primary" /></Field>
+          <Field label={<>{L("How many", "কয়টি")}: <BnNumber value={count} /></>}><Range min={1} max={50} value={count} onChange={setCount} /></Field>
           <div className="flex gap-2">
             <Button type="button" className="gap-2" onClick={() => setUuids(Array.from({ length: count }, () => crypto.randomUUID()).join("\n"))}><RefreshCw className="size-4" />{L("Generate", "তৈরি করুন")}</Button>
             <CopyButton text={uuids} className="h-9.5 px-4" />
@@ -199,6 +201,7 @@ export function SvgCleanerTool() {
   const L = useL();
   const [source, setSource] = useState("");
   const output = useMemo(() => (source.trim() ? cleanSvg(source) : ""), [source]);
+  const picture = useMemo(() => (output ? [{ name: "cleaned.svg", blob: new Blob([output], { type: "image/svg+xml" }) }] : null), [output]);
   const size = (s: string) => new TextEncoder().encode(s).length;
   return (
     <Panel>
@@ -211,6 +214,7 @@ export function SvgCleanerTool() {
             <p className="text-sm"><BnNumber value={formatBytes(size(source))} /> → <strong><BnNumber value={formatBytes(size(output))} /></strong></p>
             <CopyButton text={output} variant="default" />
           </div>
+          {picture && <PreviewImage items={picture} className="checker h-56 w-full rounded-xl border border-border p-4" />}
           <TextArea rows={8} readOnly value={output} aria-label={L("Cleaned SVG", "পরিষ্কার SVG")} className={cn(mono, "bg-muted/40")} />
         </>
       )}

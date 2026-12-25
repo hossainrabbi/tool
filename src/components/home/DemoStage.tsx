@@ -1,151 +1,159 @@
 "use client";
 
-import React, { useRef, useState } from "react";
-import Link from "next/link";
+import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { useGSAP } from "@gsap/react";
-import { ArrowRight, Check, Pause, Play } from "lucide-react";
-import { PaperArt, PersonArt, RiverArt } from "@/components/art/Scenes";
+import { ArrowRight, Pause, Play } from "lucide-react";
+import { Link } from "@/components/shared/LocaleLink";
+import { InvoiceDoc, LetterDoc, ReportDoc } from "@/components/art/Documents";
+import { BnNumber } from "@/components/shared/BnNumber";
 import { useL } from "@/components/tools/ui";
+import { Button } from "@/components/ui/button";
 import { getTool } from "@/config/tools";
 import { useI18n } from "@/lib/i18n/context";
+import { catStyle } from "@/lib/cat-style";
 import { cn } from "@/lib/utils";
+import { Compare } from "./Compare";
 
-gsap.registerPlugin(useGSAP);
+gsap.registerPlugin(useGSAP, ScrollTrigger);
 
-const SCENES = ["remove-bg", "image-compressor", "bijoy-unicode", "pdf-merge"] as const;
+const SCENES = ["remove-bg", "image-compressor", "pdf-merge", "image-to-text", "bijoy-unicode"] as const;
 const BIJOY = "Avgvi †mvbvi evsjv";
 const UNICODE = "আমার সোনার বাংলা";
+const NOTE = ["Office supplies", "Printer paper, 5 reams", "Blue pens, 2 boxes", "Stapler, 1", "Needed by Sunday"];
 
 /** The markup of each scene is its finished state; the timelines play up to it. */
 function scenes(tl: gsap.core.Timeline, q: gsap.utils.SelectorFunc, scene: number) {
   if (scene === 0) {
-    const wipe = { x: 0 };
-    const draw = () => {
-      gsap.set(q("[data-photo-bg]"), { clipPath: `inset(0 0 0 ${wipe.x}%)` });
-      gsap.set(q("[data-handle]"), { left: `${wipe.x}%` });
-    };
-    tl.set(q("[data-handle]"), { opacity: 1 })
-      .call(draw)
-      .from(q("[data-person]"), { yPercent: 6, duration: 0.6, ease: "power2.out" })
-      .to(wipe, { x: 100, duration: 2, ease: "power2.inOut", onUpdate: draw }, 0.7)
-      .set(q("[data-handle]"), { opacity: 0 })
-      .from(q("[data-done]"), { scale: 0, duration: 0.45, ease: "back.out(2)" });
+    // The comparison sweeps by itself; this only gives it time.
+    tl.to({}, { duration: 5 });
   } else if (scene === 1) {
-    const size = { kb: 4200 };
-    const out = q("[data-size]")[0];
-    const write = () => {
-      out.textContent = size.kb >= 1000 ? `${(size.kb / 1000).toFixed(1)} MB` : `${Math.round(size.kb)} KB`;
-    };
-    write();
-    tl.from(q("[data-photo]"), { scale: 1.12, duration: 2.6, ease: "power2.inOut" }, 0)
-      .fromTo(q("[data-bar-fill]"), { scaleX: 1 }, { scaleX: 0.075, duration: 1.9, ease: "power3.inOut" }, 0.6)
-      .to(size, { kb: 310, duration: 1.9, ease: "power3.inOut", onUpdate: write }, 0.6)
-      .from(q("[data-saved]"), { y: 10, opacity: 0, duration: 0.4 });
+    tl.from(q("[data-photo]"), { scale: 1.08, duration: 2.4, ease: "power2.out" }, 0)
+      .fromTo(q("[data-bar-fill]"), { scaleX: 1 }, { scaleX: 0.217, duration: 1.5, ease: "power3.inOut" }, 0.5)
+      .from(q("[data-after]"), { opacity: 0, y: 12, duration: 0.5, ease: "power2.out" }, 1.5);
   } else if (scene === 2) {
-    tl.from(q("[data-old] span"), { opacity: 0, y: 8, stagger: 0.03, duration: 0.25 })
-      .from(q("[data-arrow]"), { scale: 0, rotation: -90, duration: 0.5, ease: "back.out(2)" })
-      .from(q("[data-new] span"), { opacity: 0, y: 22, rotationX: -70, stagger: 0.12, duration: 0.5, ease: "back.out(1.6)" });
+    tl.from(q("[data-sheet]"), { x: (i: number) => [-140, 0, 140][i], y: (i: number) => [20, -40, 20][i], opacity: 0, duration: 1.1, stagger: 0.14, ease: "power3.out" });
+  } else if (scene === 3) {
+    tl.fromTo(q("[data-scan]"), { top: "0%", opacity: 1 }, { top: "100%", duration: 2, ease: "none" }, 0.3)
+      .to(q("[data-scan]"), { opacity: 0, duration: 0.2 })
+      .from(q("[data-line]"), { opacity: 0, x: -10, duration: 0.35, stagger: 0.36, ease: "power2.out" }, 0.6);
   } else {
-    tl.from(q("[data-sheet]"), {
-      x: (i: number) => [-150, 0, 150][i],
-      y: (i: number) => [40, -70, 40][i],
-      rotation: (i: number) => [-24, 6, 24][i],
-      opacity: 0,
-      duration: 1.1,
-      stagger: 0.18,
-      ease: "power3.inOut",
-    }).from(q("[data-merged]"), { y: 14, opacity: 0, duration: 0.45, ease: "power2.out" });
+    tl.from(q("[data-old] span"), { opacity: 0, duration: 0.2, stagger: 0.03 }).from(q("[data-new] span"), { opacity: 0, y: 20, stagger: 0.14, duration: 0.5, ease: "power3.out" });
   }
 }
 
+/** The site's tools at work, inside one window. */
 export function DemoStage() {
   const L = useL();
   const { locale } = useI18n();
   const root = useRef<HTMLDivElement | null>(null);
   const [active, setActive] = useState(0);
   const [auto, setAuto] = useState(true);
+  const list = useRef<HTMLUListElement | null>(null);
+  useEffect(() => {
+    // On phones the list scrolls sideways; only the list may move, never the page.
+    const item = list.current?.children[active] as HTMLElement | undefined;
+    if (item) list.current?.scrollTo({ left: item.offsetLeft - 8, behavior: "smooth" });
+  }, [active]);
 
   useGSAP(
     (_, contextSafe) => {
       if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
       const panel = root.current?.querySelector(`[data-scene="${active}"]`);
       if (!panel || !contextSafe) return;
-      const tl = gsap.timeline();
+      // Runs only while it is on screen.
+      const inView = { start: "top 85%", end: "bottom 10%", toggleActions: "play pause resume pause" };
+      const tl = gsap.timeline({ scrollTrigger: { ...inView, trigger: root.current } });
       tl.from(panel, { opacity: 0, duration: 0.35 });
       const inner = gsap.timeline();
       scenes(inner, gsap.utils.selector(panel), active);
       tl.add(inner, 0.1);
-      if (auto) tl.to({}, { duration: 2.4 }).call(contextSafe(() => setActive((a) => (a + 1) % SCENES.length)));
+      if (auto) {
+        tl.to({}, { duration: 2.8 });
+        gsap.fromTo(`[data-progress="${active}"]`, { scaleX: 0 }, { scaleX: 1, duration: tl.duration(), ease: "none", scrollTrigger: { ...inView, trigger: root.current } });
+        tl.call(contextSafe(() => setActive((a) => (a + 1) % SCENES.length)));
+      }
     },
     { scope: root, dependencies: [active, auto], revertOnUpdate: true }
   );
 
-  const box = (i: number) =>
-    cn("absolute inset-0 transition-none", active === i ? "visible" : "invisible");
+  const box = (i: number) => cn("absolute inset-0 transition-none", active === i ? "visible" : "invisible");
   const tool = getTool(SCENES[active])!;
+  const small = "text-sm font-medium text-white/65";
 
   return (
-    <div ref={root}>
-      <div className="relative aspect-[4/3] overflow-hidden rounded-3xl bg-white text-[#0c0f1d] shadow-[0_40px_80px_-30px_rgb(4_8_60/0.75)] sm:aspect-[16/11]">
-        <div data-scene={0} className={box(0)}>
-          <div className="checker absolute inset-0" />
-          <div data-photo-bg className="absolute inset-0 [clip-path:inset(0_0_0_100%)]"><RiverArt className="size-full" /></div>
-          <div data-person className="absolute inset-x-0 bottom-0 flex h-[88%] justify-center"><PersonArt className="h-full" /></div>
-          <div data-handle className="absolute inset-y-0 w-1 -translate-x-1/2 bg-white opacity-0 shadow-[0_0_0_1px_rgb(12_15_29/0.15)]">
-            <span className="absolute left-1/2 top-1/2 size-9 -translate-x-1/2 -translate-y-1/2 rounded-full border-[5px] border-white bg-[#2638ff] shadow-lg" />
+    <div ref={root} className="overflow-hidden rounded-3xl border border-white/12 bg-[#0b0d15] text-white shadow-[0_0_0_6px_rgb(255_255_255/0.03),0_50px_120px_-30px_rgb(38_56_255/0.65)] lg:grid lg:grid-cols-[16.5rem_1fr]">
+      <ul ref={list} className="no-scrollbar relative flex gap-1 overflow-x-auto border-b border-white/10 p-2 lg:flex-col lg:border-b-0 lg:border-r lg:p-3">
+        {SCENES.map((id, i) => {
+          const t = getTool(id)!;
+          const on = active === i;
+          return (
+            <li key={id} style={catStyle(t.category)} className="shrink-0">
+              <button type="button" onClick={() => { setAuto(false); setActive(i); }} aria-pressed={on} className={cn("relative flex min-h-12 w-full cursor-pointer items-center gap-3 overflow-hidden whitespace-nowrap rounded-xl px-3 text-left text-sm font-semibold outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-white/60 lg:min-h-14 lg:whitespace-normal lg:leading-snug", on ? "bg-white/10 text-white" : "text-white/65 hover:bg-white/5 hover:text-white")}>
+                <t.icon className={cn("size-5 shrink-0 transition-colors", on && "text-cat")} strokeWidth={1.8} aria-hidden="true" />{t.title[locale]}
+                <span className="absolute inset-x-3 bottom-0 h-0.5 overflow-hidden rounded-full" hidden={!on}><span data-progress={i} className={cn("block h-full origin-left bg-cat", !auto && "scale-x-100!")} /></span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+
+      <div className="min-w-0">
+      <div className="relative h-[24rem] overflow-hidden bg-[#0f111a] sm:h-[29rem] lg:h-[32rem]">
+        <div data-scene={0} className={box(0)}><Compare playing={active === 0} onUse={() => setAuto(false)} /></div>
+        <div data-scene={1} className={box(1)}>
+          <div data-photo className="absolute inset-0"><Image src="/home/fjord.webp" alt={L("A blue fjord between cliffs", "পাহাড়ের মাঝে নীল ফিয়র্ড")} fill sizes="(max-width: 1280px) 100vw, 1216px" className="object-cover" /></div>
+          <div className="absolute inset-x-4 bottom-4 rounded-2xl bg-[#07080e]/90 p-5 ring-1 ring-white/15 sm:inset-x-auto sm:bottom-6 sm:left-6 sm:w-96 sm:p-6">
+            <dl className="flex items-end justify-between gap-4 tabular-nums">
+              <div><dt className={small}>{L("Before", "আগে")}</dt><dd className="mt-1 text-xl font-semibold text-white/65"><BnNumber value="1.75 MB" /></dd></div>
+              <div data-after className="text-right"><dt className={small}>{L("After", "পরে")}</dt><dd className="font-display text-4xl font-bold leading-none"><BnNumber value="388 KB" /></dd></div>
+            </dl>
+            <div className="mt-4 h-2 overflow-hidden rounded-full bg-white/15"><div data-bar-fill className="h-full origin-left scale-x-[.217] bg-[#8b98ff]" /></div>
+            <p className="mt-3 text-sm text-white/65">{L("This photo, saved as WebP at 1920 px wide.", "এই ছবিটিই, ১৯২০ px চওড়া WebP হিসেবে সেভ করা।")}</p>
           </div>
-          <span data-done className="absolute right-4 top-4 flex items-center gap-1.5 rounded-full bg-[#0c0f1d] py-1.5 pl-2 pr-3.5 text-xs font-semibold text-white"><Check className="size-4 text-[#ffc53a]" />{L("Background gone", "ব্যাকগ্রাউন্ড শেষ")}</span>
         </div>
 
-        <div data-scene={1} className={cn(box(1), "flex flex-col")}>
-          <div className="min-h-0 flex-1 overflow-hidden"><div data-photo className="size-full"><RiverArt className="size-full" /></div></div>
-          <div className="p-5 sm:p-6">
-            <div className="flex items-end justify-between gap-4">
-              <span data-size className="font-display text-4xl font-extrabold tabular-nums leading-none sm:text-5xl">310 KB</span>
-              <span data-saved className="text-right text-sm font-semibold text-[#0b7a4b]">{L("93% smaller than 4.2 MB", "4.2 MB থেকে ৯৩% ছোট")}</span>
+        <div data-scene={2} className={cn(box(2), "bg-[radial-gradient(60%_70%_at_50%_45%,rgb(38_56_255/0.55),transparent)]")}>
+          <div className="absolute inset-0 flex items-center justify-center pb-20 sm:pb-16">
+            {[InvoiceDoc, LetterDoc, ReportDoc].map((Doc, i) => <div key={i} data-sheet className={cn("h-[72%] shrink-0 overflow-hidden rounded-md shadow-[0_18px_40px_-14px_rgb(12_15_29/0.35)] sm:h-[82%]", i > 0 && "-ml-28 sm:-ml-20 lg:-ml-14 xl:-ml-6")}><Doc className="h-full" /></div>)}
+          </div>
+          <div className="absolute inset-x-4 bottom-4 flex items-center justify-between gap-4 rounded-2xl bg-[#07080e]/90 px-5 py-4 ring-1 ring-white/15 sm:inset-x-6 sm:bottom-6 sm:px-6"><span className="font-semibold">merged.pdf</span><span className={small}>{L("3 files joined, page quality unchanged", "৩টি ফাইল এক হলো, মান একই আছে")}</span></div>
+        </div>
+
+        <div data-scene={3} className={cn(box(3), "grid grid-rows-2 sm:grid-cols-2 sm:grid-rows-1")}>
+          <div className="relative grid place-items-center overflow-hidden bg-[radial-gradient(circle_at_50%_45%,#23294a,#0f111a)]">
+            <div className="relative w-56 -rotate-3 bg-[#fffdf6] p-6 font-serif text-[#0c0f1d] leading-loose shadow-[0_18px_40px_-14px_rgb(12_15_29/0.4)] sm:w-72 sm:p-9 sm:text-lg sm:leading-[2.4]">
+              {NOTE.map((l, i) => <p key={l} className={i === 0 ? "font-bold" : ""}>{l}</p>)}
+              <span data-scan className="absolute inset-x-0 h-0.5 bg-[#2638ff] opacity-0 shadow-[0_-24px_30px_6px_rgb(38_56_255/0.18)]" />
             </div>
-            <div className="mt-4 h-3 overflow-hidden rounded-full bg-[#e8eaf3]"><div data-bar-fill className="h-full origin-left scale-x-[.075] bg-[#d1480e]" /></div>
+          </div>
+          <div className="flex flex-col justify-center border-white/10 px-6 max-sm:border-t sm:border-l sm:px-10">
+            <span className={small}>{L("Text you can copy and edit", "কপি ও এডিট করার মতো লেখা")}</span>
+            <div className="mt-3 text-lg leading-relaxed sm:text-2xl sm:leading-relaxed">{NOTE.map((l) => <p key={l} data-line>{l}</p>)}</div>
           </div>
         </div>
 
-        <div data-scene={2} className={cn(box(2), "grid grid-rows-2")}>
-          <div className="flex flex-col justify-center bg-[#eef0f7] px-6 sm:px-9">
-            <span className="text-xs font-semibold text-[#565c70]">{L("Bijoy (SutonnyMJ)", "বিজয় (SutonnyMJ)")}</span>
-            <p data-old className="mt-1 whitespace-nowrap font-mono text-xl text-[#565c70] sm:text-3xl">{Array.from(BIJOY, (c, i) => <span key={i} className="inline-block whitespace-pre">{c}</span>)}</p>
+        <div data-scene={4} className={cn(box(4), "grid grid-rows-[2fr_3fr]")}>
+          <div className="flex flex-col justify-center px-6 sm:px-12">
+            <span className={small}>{L("Before: Bijoy text without its font looks scrambled", "আগে: ফন্ট না থাকলে বিজয়ের লেখা এমন এলোমেলো দেখায়")}</span>
+            <p data-old className="mt-2 whitespace-nowrap font-mono text-2xl text-white/70 sm:text-4xl">{Array.from(BIJOY, (c, i) => <span key={i} className="inline-block whitespace-pre">{c}</span>)}</p>
           </div>
-          <div className="flex flex-col justify-center bg-[#0b7a5c] px-6 text-white sm:px-9">
-            <span className="text-xs font-semibold">{L("Unicode", "ইউনিকোড")}</span>
-            <p data-new className="mt-1 flex gap-[.3em] whitespace-nowrap font-[family-name:var(--font-anek)] text-3xl font-bold sm:text-5xl sm:leading-tight">{UNICODE.split(" ").map((w) => <span key={w} className="inline-block">{w}</span>)}</p>
+          <div className="flex flex-col justify-center bg-[linear-gradient(120deg,#2638ff,#4a22d6)] px-6 text-white sm:px-12">
+            <span className="text-sm font-medium text-white/85">{L("After: the same text in Unicode, readable everywhere", "পরে: একই লেখা ইউনিকোডে, সবখানে ঠিক দেখায়")}</span>
+            <p data-new lang="bn" className="mt-2 flex flex-wrap gap-x-[.3em] font-[family-name:var(--font-anek)] text-4xl font-bold leading-tight sm:text-6xl sm:leading-tight xl:text-7xl xl:leading-tight">{UNICODE.split(" ").map((w) => <span key={w} className="inline-block">{w}</span>)}</p>
           </div>
-          <span data-arrow className="absolute right-8 top-1/2 grid size-14 -translate-y-1/2 place-items-center rounded-full bg-[#ffc53a] shadow-lg"><ArrowRight className="size-6 rotate-90" /></span>
-        </div>
-
-        <div data-scene={3} className={cn(box(3), "bg-[#fde4e6]")}>
-          <div className="absolute inset-0 grid place-items-center pb-[8%]">
-            {["#6d32e0", "#2638ff", "#cf1d3b"].map((c, i) => (
-              <div key={c} data-sheet className="col-start-1 row-start-1 h-[68%] drop-shadow-[0_10px_18px_rgb(80_10_30/0.25)]" style={{ translate: `${(i - 1) * 26}px ${(i - 1) * 12}px` }}><PaperArt accent={c} className="h-full" /></div>
-            ))}
-          </div>
-          <span data-merged className="absolute inset-x-5 bottom-5 flex items-center justify-between rounded-2xl bg-[#cf1d3b] px-5 py-3.5 font-semibold text-white"><span>{L("merged.pdf", "merged.pdf")}</span><span className="text-sm">{L("3 files, 1 PDF", "৩টি ফাইল, ১টি PDF")}</span></span>
         </div>
       </div>
 
-      <div className="mt-5 flex items-center gap-3 text-white">
-        <Link href={`/tools/${tool.id}`} className="group inline-flex min-w-0 items-center gap-2 rounded-lg font-semibold">
-          <span className="truncate underline decoration-white/40 underline-offset-4 group-hover:decoration-white">{tool.title[locale]}</span>
-          <ArrowRight className="size-4 shrink-0 transition-transform group-hover:translate-x-1" />
-        </Link>
-        <div className="ml-auto flex items-center">
-          {SCENES.map((id, i) => (
-            <button key={id} type="button" onClick={() => { setAuto(false); setActive(i); }} aria-pressed={active === i} aria-label={getTool(id)!.title[locale]} className="group grid h-10 cursor-pointer place-items-center px-1">
-              <span className={cn("h-2 rounded-full transition-[width,background-color] duration-300", active === i ? "w-8 bg-spark" : "w-2 bg-white/45 group-hover:bg-white")} />
-            </button>
-          ))}
-          <button type="button" onClick={() => setAuto((a) => !a)} aria-label={auto ? L("Pause the demo", "ডেমো থামান") : L("Play the demo", "ডেমো চালান")} className="ml-1 grid size-10 cursor-pointer place-items-center rounded-full hover:bg-white/15">
-            {auto ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}
-          </button>
+      <div className="flex items-center justify-between gap-4 border-t border-white/10 p-3 sm:pl-5">
+        <p className="min-w-0 truncate text-sm text-white/65 max-sm:hidden">{tool.description[locale]}</p>
+        <div className="flex shrink-0 items-center gap-2 max-sm:w-full max-sm:justify-between">
+          <Button type="button" variant="ghost" size="icon" className="text-white hover:bg-white/10 hover:text-white" onClick={() => setAuto((v) => !v)} aria-label={auto ? L("Pause the demo", "ডেমো থামান") : L("Play the demo", "ডেমো চালান")}>{auto ? <Pause className="size-4 fill-current" /> : <Play className="size-4 fill-current" />}</Button>
+          <Button asChild className="bg-white text-[#07080e] shadow-none hover:bg-white/85"><Link href={`/tools/${tool.id}`}>{L("Open this tool", "টুলটি খুলুন")}<ArrowRight className="size-4" /></Link></Button>
         </div>
+      </div>
       </div>
     </div>
   );

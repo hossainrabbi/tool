@@ -1,8 +1,11 @@
 "use client";
 
 import React, { useDeferredValue, useEffect, useMemo, useState } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { ArrowLeftRight, RefreshCw } from "lucide-react";
-import { CopyButton, ErrorNote, Field, Panel, Segmented, Select, TextArea, useL } from "@/components/tools/ui";
+import { DateTimePicker } from "@/components/tools/date-picker";
+import { Check, ColorPicker, Field, Range, Select } from "@/components/tools/form";
+import { CopyButton, ErrorNote, Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -32,11 +35,7 @@ export function JsonFormatterTool() {
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" size="sm" disabled={!parsed?.ok} onClick={() => write(indent === "tab" ? "\t" : Number(indent))}>{L("Format", "সাজান")}</Button>
         <Button type="button" size="sm" variant="outline" disabled={!parsed?.ok} onClick={() => write()}>{L("Minify", "মিনিফাই")}</Button>
-        <Select value={indent} onChange={(e) => setIndent(e.target.value)} aria-label={L("Indent", "ইনডেন্ট")} className="h-8.5 w-auto text-xs">
-          <option value="2">{L("2 spaces", "২ স্পেস")}</option>
-          <option value="4">{L("4 spaces", "৪ স্পেস")}</option>
-          <option value="tab">{L("Tab", "ট্যাব")}</option>
-        </Select>
+        <Select value={indent} onChange={setIndent} size="sm" aria-label={L("Indent", "ইনডেন্ট")} className="w-auto" options={[{ value: "2", label: L("2 spaces", "২ স্পেস") }, { value: "4", label: L("4 spaces", "৪ স্পেস") }, { value: "tab", label: L("Tab", "ট্যাব") }]} />
         <span className="ml-auto flex items-center gap-3">
           {parsed?.ok && <span className="text-xs font-medium text-primary">{L("Valid JSON", "সঠিক JSON")}</span>}
           <CopyButton text={input} />
@@ -91,14 +90,13 @@ function Codec({
   );
 }
 
-const checkbox = "flex cursor-pointer items-center gap-2 text-xs text-muted-foreground";
 
 export function Base64Tool() {
   const L = useL();
   const [urlSafe, setUrlSafe] = useState(false);
   return (
     <Codec encode={(s) => encodeBase64(s, urlSafe)} decode={decodeBase64} invalid={L("This is not Base64 text.", "এটি সঠিক Base64 লেখা নয়।")}>
-      <label className={checkbox}><input type="checkbox" checked={urlSafe} onChange={(e) => setUrlSafe(e.target.checked)} className="accent-primary" />{L("URL-safe", "URL-safe")}</label>
+      <Check checked={urlSafe} onChange={setUrlSafe}>{L("URL-safe", "URL-safe")}</Check>
     </Codec>
   );
 }
@@ -108,7 +106,7 @@ export function UrlEncoderTool() {
   const [whole, setWhole] = useState(false);
   return (
     <Codec encode={whole ? encodeURI : encodeURIComponent} decode={(s) => decodeURIComponent(s.replace(/\+/g, " "))} invalid={L("This text has a broken % code.", "লেখায় ভুল % কোড আছে।")}>
-      <label className={checkbox}><input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} className="accent-primary" />{L("Keep a full link working (do not encode : / ? &)", "পুরো লিংক ঠিক রাখুন (: / ? & বদলাবে না)")}</label>
+      <Check checked={whole} onChange={setWhole}>{L("Keep a full link working (do not encode : / ? &)", "পুরো লিংক ঠিক রাখুন (: / ? & বদলাবে না)")}</Check>
     </Codec>
   );
 }
@@ -135,14 +133,11 @@ export function PasswordGeneratorTool() {
         <CopyButton text={password} className="h-9.5 px-4" />
       </div>
       <Field label={<>{L("Length", "দৈর্ঘ্য")}: <BnNumber value={length} /></>}>
-        <input type="range" min={8} max={64} value={length} onChange={(e) => { const n = Number(e.target.value); setLength(n); if (password) make(n, opts); }} className="w-full cursor-pointer accent-primary" />
+        <Range min={8} max={64} value={length} onChange={(n) => { setLength(n); if (password) make(n, opts); }} />
       </Field>
       <div className="flex flex-wrap gap-2">
         {toggles.map(([key, label]) => (
-          <label key={key} className="flex cursor-pointer items-center gap-2 rounded-lg border border-border px-3 py-2 text-xs font-medium">
-            <input type="checkbox" checked={opts[key]} className="accent-primary" onChange={(e) => { const o = { ...opts, [key]: e.target.checked }; setOpts(o); if (password) make(length, o); }} />
-            {label}
-          </label>
+          <Check key={key} checked={opts[key]} onChange={(on) => { const o = { ...opts, [key]: on }; setOpts(o); if (password) make(length, o); }} className="rounded-xl border border-border px-3.5 py-2.5 font-medium">{label}</Check>
         ))}
       </div>
       <div className="flex items-center gap-3 text-xs">
@@ -191,7 +186,7 @@ export function TimestampConverterTool() {
       </Panel>
       <Panel>
         <Field label={L("Timestamp (seconds or milliseconds)", "টাইমস্ট্যাম্প (সেকেন্ড বা মিলিসেকেন্ড)")}>
-          <Input value={stamp} inputMode="numeric" onChange={(e) => setStamp(e.target.value)} placeholder="1766534400" className="font-mono" />
+          <NumberInput value={stamp} onChange={setStamp} placeholder="1766534400" className="font-mono" />
         </Field>
         {stamp.trim() && !valid && <ErrorNote>{L("Enter a number.", "একটি সংখ্যা লিখুন।")}</ErrorNote>}
         {rows.length > 0 && (
@@ -207,7 +202,7 @@ export function TimestampConverterTool() {
       </Panel>
       <Panel>
         <Field label={L("Date and time to timestamp (your timezone)", "তারিখ ও সময় থেকে টাইমস্ট্যাম্প (আপনার টাইমজোন)")}>
-          <Input type="datetime-local" step={1} value={local} onChange={(e) => setLocal(e.target.value)} />
+          <DateTimePicker value={local} onChange={setLocal} />
         </Field>
         {picked && !Number.isNaN(picked.getTime()) && (
           <div className="flex items-center justify-between gap-3">
@@ -234,8 +229,8 @@ export function ColorConverterTool() {
     return (
       <Field label={label}>
         <span className="flex gap-2">
-          <input type="color" aria-label={label} value={c ? toHex(...c) : "#000000"} onChange={(e) => onChange(e.target.value)} className="size-10 shrink-0 cursor-pointer rounded-lg border border-border bg-transparent p-0.5" />
-          <Input value={value} onChange={(e) => onChange(e.target.value)} className="font-mono" />
+          <ColorPicker value={c ? toHex(...c) : "#000000"} onChange={onChange} aria-label={label} />
+          <Input value={value} onChange={(e) => onChange(e.target.value)} aria-label={label} className="font-mono" />
         </span>
       </Field>
     );
@@ -333,7 +328,7 @@ export function LoremIpsumTool() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <Segmented value={lang} onChange={setLang} options={[{ id: "la", label: "Lorem ipsum" }, { id: "bn", label: "বাংলা" }]} />
         <Field label={<>{L("Paragraphs", "অনুচ্ছেদ")}: <BnNumber value={count} /></>}>
-          <input type="range" min={1} max={12} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-48 cursor-pointer accent-primary" />
+          <Range min={1} max={12} value={count} onChange={setCount} className="w-48" />
         </Field>
         <CopyButton text={text} variant="default" />
       </div>
@@ -427,7 +422,7 @@ export function RegexTesterTool() {
             <table className="w-full text-left text-xs">
               <thead><tr className="border-b border-border text-muted-foreground"><th className="py-2 pr-4">#</th><th className="pr-4">{L("Match", "মিল")}</th>{result.matches[0].groups.slice(1).map((_, i) => <th key={i} className="pr-4">{L("Group", "গ্রুপ")} {i + 1}</th>)}</tr></thead>
               <tbody className="font-mono">
-                {result.matches.slice(0, 50).map((m, i) => <tr key={i} className="border-b border-border/60"><td className="py-2 pr-4">{i + 1}</td>{m.groups.map((g, j) => <td key={j} className="pr-4">{g ?? "-"}</td>)}</tr>)}
+                {result.matches.slice(0, 50).map((m, i) => <tr key={i} className="border-b border-border/60"><td className="py-2 pr-4"><BnNumber value={i + 1} /></td>{m.groups.map((g, j) => <td key={j} className="pr-4">{g ?? "-"}</td>)}</tr>)}
               </tbody>
             </table>
           </div>

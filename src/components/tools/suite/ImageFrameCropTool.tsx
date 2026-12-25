@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { saveAs } from "@/lib/download";
 import { Download, Frame, Loader2 } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
@@ -8,9 +9,10 @@ import {
   BatchDownloadBar,
   type BatchDownloadItem,
 } from "@/components/tools/BatchDownloadBar";
+import { Check, ColorPicker, Range } from "@/components/tools/form";
 import { FailedFiles, Segmented, mapFiles } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
 import { useI18n } from "@/lib/i18n/context";
@@ -164,7 +166,7 @@ export function ImageFrameCropTool() {
       <div className="rounded-2xl border border-border bg-card shadow-lift p-5 space-y-5">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           <div className="space-y-2 md:col-span-2">
-            <label className="text-xs font-medium text-muted-foreground">
+            <label className="block text-xs font-medium text-muted-foreground">
               {locale === "bn" ? "রেশিও প্রিসেট" : "Aspect Ratio"}
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -184,8 +186,8 @@ export function ImageFrameCropTool() {
             </div>
             {ratio === "custom" && (
               <div className="flex gap-2 pt-1">
-                <Input type="number" value={customW} onChange={(e) => setCustomW(Number(e.target.value))} placeholder="Width" className="h-8 text-xs" />
-                <Input type="number" value={customH} onChange={(e) => setCustomH(Number(e.target.value))} placeholder="Height" className="h-8 text-xs" />
+                <NumberInput min={1} value={customW} onChange={(v) => setCustomW(Number(v))} placeholder="Width" className="h-8 text-xs" />
+                <NumberInput min={1} value={customH} onChange={(v) => setCustomH(Number(v))} placeholder="Height" className="h-8 text-xs" />
               </div>
             )}
           </div>
@@ -195,7 +197,7 @@ export function ImageFrameCropTool() {
               <span className="text-muted-foreground">{locale === "bn" ? "প্যাডিং" : "Padding"}</span>
               <span className="font-semibold"><BnNumber value={`${padding}px`} /></span>
             </div>
-            <input type="range" min={0} max={220} value={padding} onChange={(e) => setPadding(Number(e.target.value))} className="w-full accent-primary cursor-pointer" />
+            <Range min={0} max={220} value={padding} onChange={setPadding} aria-label={locale === "bn" ? "প্যাডিং" : "Padding"} />
           </div>
 
           <div className="space-y-2">
@@ -203,7 +205,7 @@ export function ImageFrameCropTool() {
               <span className="text-muted-foreground">{locale === "bn" ? "কর্নার রেডিয়াস" : "Roundness"}</span>
               <span className="font-semibold"><BnNumber value={`${radius}px`} /></span>
             </div>
-            <input type="range" min={0} max={80} value={radius} onChange={(e) => setRadius(Number(e.target.value))} className="w-full accent-primary cursor-pointer" />
+            <Range min={0} max={80} value={radius} onChange={setRadius} aria-label={locale === "bn" ? "কর্নার রেডিয়াস" : "Roundness"} />
           </div>
         </div>
 
@@ -228,7 +230,7 @@ export function ImageFrameCropTool() {
                 ))}
               </div>
             ) : (
-              <input type="color" value={solidColor} onChange={(e) => setSolidColor(e.target.value)} className="size-7 rounded border border-border cursor-pointer bg-transparent p-0" />
+              <ColorPicker value={solidColor} onChange={setSolidColor} aria-label={locale === "bn" ? "ব্যাকগ্রাউন্ডের রঙ" : "Background color"} className="size-9" />
             )}
 
             <Segmented
@@ -240,10 +242,7 @@ export function ImageFrameCropTool() {
               ]}
             />
 
-            <label className="flex items-center gap-1.5 text-xs text-muted-foreground cursor-pointer">
-              <input type="checkbox" checked={shadow} onChange={(e) => setShadow(e.target.checked)} className="accent-primary" />
-              {locale === "bn" ? "ড্রপ শ্যাডো" : "Drop Shadow"}
-            </label>
+            <Check checked={shadow} onChange={setShadow}>{locale === "bn" ? "ড্রপ শ্যাডো" : "Drop Shadow"}</Check>
           </div>
 
           <Button type="button" onClick={handleRender} disabled={files.length === 0 || processing} className="gap-2">
@@ -257,11 +256,10 @@ export function ImageFrameCropTool() {
 
       {results.length > 0 && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {results.map((item) => (
+          {results.map((item, i) => (
             <div key={item.id} className="rounded-xl border border-border bg-card p-3 space-y-3 shadow-xs">
               <div className="overflow-hidden rounded-lg border border-border/60 bg-muted">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={item.url} alt={item.filename} className="w-full h-auto object-contain max-h-72" />
+                <PreviewImage items={results.map((r) => ({ name: r.filename, url: r.url }))} index={i} className="h-72 w-full" />
               </div>
               <div className="flex items-center justify-between gap-2">
                 <div className="min-w-0">

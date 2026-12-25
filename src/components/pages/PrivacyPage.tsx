@@ -1,12 +1,8 @@
-import type { Metadata } from "next";
-import { Article } from "@/components/pages/Article";
-import { SITE } from "@/lib/site";
-
-export const metadata: Metadata = { title: "Privacy policy (গোপনীয়তা নীতি)", description: `What ${SITE.name} does and does not collect.`, alternates: { canonical: "/privacy" } };
+import { Article } from "./Article";
 
 const link = (href: string, text: string) => <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline">{text}</a>;
 
-export default function Page() {
+export function PrivacyPage() {
   return (
     <Article
       title={["Privacy policy", "গোপনীয়তা নীতি"]}

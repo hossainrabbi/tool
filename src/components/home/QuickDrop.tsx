@@ -3,6 +3,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FileUp, X } from "lucide-react";
+import { PreviewThumb, usePreview } from "@/components/preview/Preview";
+import { BnNumber } from "@/components/shared/BnNumber";
 import { ToolIcon } from "@/components/tools/ToolCard";
 import { useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
@@ -28,15 +30,22 @@ function toolsFor(files: File[]): ToolDefinition[] {
 }
 
 /** Drop any file first, pick what to do with it second. */
-export function QuickDrop() {
+export function QuickDrop({ className }: { className?: string }) {
   const L = useL();
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, to } = useI18n();
   const { sendFiles } = useToolHandoff();
+  const openPreview = usePreview();
   const input = useRef<HTMLInputElement | null>(null);
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
   const tools = toolsFor(files);
+  const card = useRef<HTMLDivElement | null>(null);
+  const chosen = files.length > 0;
+  useEffect(() => {
+    // The choices would otherwise open below the edge of the screen.
+    if (chosen) card.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [chosen]);
 
   useEffect(() => {
     // The whole page accepts the file, so nobody has to aim.
@@ -67,35 +76,37 @@ export function QuickDrop() {
   const open = (id: string) => {
     sendFiles(files);
     setFiles([]);
-    router.push(`/tools/${id}`);
+    router.push(to(`/tools/${id}`));
   };
 
   return (
-    <div className={cn("rounded-3xl border bg-card p-5 shadow-lift transition-colors sm:p-7", over ? "border-primary bg-accent" : "border-border")}>
+    <div ref={card} className={cn("rounded-2xl border transition-colors duration-200", files.length > 0 ? "bg-card p-5 shadow-[0_30px_80px_-20px_rgb(38_56_255/0.6)]" : "border-dashed p-2 pl-5", over ? "border-primary bg-primary/15" : "border-input", className)}>
       <input ref={input} type="file" multiple hidden data-quick-drop onChange={(e) => { setFiles(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
       {files.length === 0 ? (
-        <div className="flex flex-col items-start gap-5 sm:flex-row sm:items-center">
-          <span className="hidden size-16 shrink-0 place-items-center rounded-2xl bg-spark text-ink sm:grid"><FileUp className="size-8" strokeWidth={1.8} /></span>
+        <div className="flex items-center gap-4">
           <div className="min-w-0 flex-1">
-            <h2 className="font-display text-xl font-bold sm:text-2xl">{over ? L("Let go to add it", "ছেড়ে দিন") : L("Have a file? Start with it.", "ফাইল আছে? সেটা দিয়েই শুরু করুন।")}</h2>
-            <p className="mt-1 text-muted-foreground">{L("Drop a photo, PDF, video or audio file anywhere on this page and choose what to do next.", "ছবি, PDF, ভিডিও বা অডিও এই পেজের যেকোনো জায়গায় ছাড়ুন, তারপর কী করবেন বেছে নিন।")}</p>
+            <h2 className="text-base font-semibold">{over ? L("Let go to add it", "ছেড়ে দিন") : L("Or drop a file here", "অথবা এখানে ফাইল ছাড়ুন")}</h2>
+            <p className="text-sm text-muted-foreground max-sm:hidden">{L("Photo, PDF, video or audio. Preview it, then pick a tool.", "ছবি, PDF, ভিডিও বা অডিও। প্রিভিউ দেখে টুল বেছে নিন।")}</p>
           </div>
-          <Button type="button" size="lg" onClick={() => input.current?.click()} className="w-full sm:w-auto">{L("Choose a file", "ফাইল বেছে নিন")}</Button>
+          <Button type="button" variant="secondary" onClick={() => input.current?.click()}><FileUp className="size-4" />{L("Choose a file", "ফাইল বেছে নিন")}</Button>
         </div>
       ) : (
         <div aria-live="polite">
-          <div className="flex items-start gap-3">
+          <div className="flex items-start gap-4">
+            <div className="flex shrink-0">
+              {files.slice(0, 3).map((f, i) => <PreviewThumb key={`${f.name}-${i}`} item={{ name: f.name, blob: f }} cover onOpen={() => openPreview(files.map((x) => ({ name: x.name, blob: x })), i)} className={cn("size-18 rounded-2xl border-2 border-card sm:size-20", i > 0 && "-ml-10 max-sm:hidden")} />)}
+            </div>
             <div className="min-w-0 flex-1">
-              <h2 className="font-display text-xl font-bold sm:text-2xl">{tools.length > 0 ? L("What should we do with it?", "এটা দিয়ে কী করবেন?") : L("No tool here opens this file", "এই ফাইলের জন্য কোনো টুল নেই")}</h2>
-              <p className="mt-1 truncate text-muted-foreground">{files.length === 1 ? files[0].name : locale === "bn" ? `${files.length}টি ফাইল` : `${files.length} files`}, {formatBytes(files.reduce((n, f) => n + f.size, 0))}</p>
+              <h2 className="font-display text-xl font-bold">{tools.length > 0 ? L("What should we do with it?", "এটা দিয়ে কী করবেন?") : L("No tool here opens this file", "এই ফাইলের জন্য কোনো টুল নেই")}</h2>
+              <p className="mt-1 truncate text-muted-foreground">{files.length === 1 ? files[0].name : <><BnNumber value={files.length} />{L(" files", "টি ফাইল")}</>}, <BnNumber value={formatBytes(files.reduce((n, f) => n + f.size, 0))} /></p>
             </div>
             <Button type="button" variant="ghost" size="icon" onClick={() => setFiles([])} aria-label={L("Remove the file", "ফাইল সরান")}><X /></Button>
           </div>
           {tools.length > 0 ? (
-            <ul className="mt-5 grid gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="mt-5 grid gap-2 sm:grid-cols-2">
               {tools.map((t) => (
                 <li key={t.id}>
-                  <button type="button" onClick={() => open(t.id)} className="flex h-full w-full cursor-pointer items-center gap-3 rounded-2xl border border-border p-3 text-left text-sm font-semibold transition-colors hover:border-primary hover:bg-accent"><ToolIcon tool={t} className="size-10" />{t.title[locale]}</button>
+                  <button type="button" onClick={() => open(t.id)} className="flex h-full w-full cursor-pointer items-center gap-3 rounded-xl border border-border p-2.5 text-left text-sm font-semibold transition-colors hover:border-primary hover:bg-accent"><ToolIcon tool={t} className="size-10" />{t.title[locale]}</button>
                 </li>
               ))}
             </ul>

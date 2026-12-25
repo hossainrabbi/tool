@@ -55,3 +55,19 @@ export function contrastRatio(a: Rgb, b: Rgb): number {
   const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
+
+/** Hue 0-360, saturation and value 0-100, not rounded so a picker does not drift. */
+export function rgbToHsv(r: number, g: number, b: number): Rgb {
+  const max = Math.max(r, g, b);
+  const d = max - Math.min(r, g, b);
+  const h = d === 0 ? 0 : max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [h * 60, max === 0 ? 0 : (d / max) * 100, (max / 255) * 100];
+}
+
+export function hsvToRgb(h: number, s: number, v: number): Rgb {
+  const f = (n: number) => {
+    const k = (n + h / 60) % 6;
+    return (v / 100) * (1 - (s / 100) * Math.max(0, Math.min(k, 4 - k, 1)));
+  };
+  return [f(5), f(3), f(1)].map((c) => Math.round(c * 255)) as Rgb;
+}

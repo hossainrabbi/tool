@@ -1,11 +1,14 @@
 "use client";
 
 import React, { useState, useSyncExternalStore } from "react";
+import { useConfirm } from "@/components/shared/Confirm";
+import { NumberInput } from "@/components/tools/digit-input";
 import { ArrowLeftRight, Cake, CalendarDays, Plus, Trash2 } from "lucide-react";
-import { Field, Panel, Segmented, Select, Stat, useL } from "@/components/tools/ui";
+import { DatePicker } from "@/components/tools/date-picker";
+import { Check, Field, Select } from "@/components/tools/form";
+import { Panel, Segmented, Stat, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { BnNumber } from "@/components/shared/BnNumber";
+import { BnNumber, toBengaliDigits } from "@/components/shared/BnNumber";
 import {
   GRAMS_PER_BHORI,
   NISAB_BHORI,
@@ -24,11 +27,12 @@ import {
 import { daysToBirthday, parseDay, spanBetween, toBanglaDate, todayIso, workingDays } from "@/lib/dates";
 import { useI18n } from "@/lib/i18n/context";
 import { numberToBanglaWords, numberToEnglishWords } from "@/lib/number-to-bangla-words";
+import { toLatinDigits } from "@/lib/digits";
 import { cn } from "@/lib/utils";
 
 /** Reads a number field; empty or invalid input counts as 0, Bangla digits are accepted. */
 function num(value: string): number {
-  const n = Number(value.replace(/[০-৯]/g, (d) => String("০১২৩৪৫৬৭৮৯".indexOf(d))).replace(/,/g, ""));
+  const n = Number(toLatinDigits(value).replace(/,/g, ""));
   return Number.isFinite(n) ? n : 0;
 }
 
@@ -45,7 +49,7 @@ function NumberField({
 }) {
   return (
     <Field label={label}>
-      <Input inputMode="decimal" value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} />
+      <NumberInput step="any" value={value} placeholder={placeholder} onChange={onChange} />
     </Field>
   );
 }
@@ -88,10 +92,10 @@ export function AgeCalculatorTool() {
     <Panel>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={L("Date of birth", "জন্মতারিখ")}>
-          <Input type="date" value={dob} max={target} onChange={(e) => setDob(e.target.value)} />
+          <DatePicker value={dob} max={target} onChange={setDob} />
         </Field>
         <Field label={L("Age on this date (use the date in the job circular)", "যে তারিখে বয়স চান (সার্কুলারের তারিখ দিন)")}>
-          <Input type="date" value={target} onChange={(e) => setChosen(e.target.value)} />
+          <DatePicker value={target} onChange={setChosen} />
         </Field>
       </div>
       {span && from && to ? (
@@ -151,16 +155,13 @@ export function DateDifferenceTool() {
     <Panel>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={L("From", "শুরু")}>
-          <Input type="date" value={a ?? today} onChange={(e) => setA(e.target.value)} />
+          <DatePicker value={a ?? today} onChange={setA} />
         </Field>
         <Field label={L("To", "শেষ")}>
-          <Input type="date" value={b ?? today} onChange={(e) => setB(e.target.value)} />
+          <DatePicker value={b ?? today} onChange={setB} />
         </Field>
       </div>
-      <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-        <input type="checkbox" checked={inclusive} onChange={(e) => setInclusive(e.target.checked)} className="accent-primary" />
-        {L("Count the first day too", "প্রথম দিনটিও গণনা করুন")}
-      </label>
+      <Check checked={inclusive} onChange={setInclusive}>{L("Count the first day too", "প্রথম দিনটিও গণনা করুন")}</Check>
       {span && start && end && (
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           <Stat value={<BnNumber value={total.toLocaleString("en-IN")} />} label={L("Total days", "মোট দিন")} />
@@ -213,10 +214,7 @@ export function FinanceCalculatorTool() {
             <>
               <NumberField label={L("VAT rate (%)", "ভ্যাটের হার (%)")} value={vat} onChange={setVat} />
               <Field label={L("This price", "এই দামে")}>
-                <Select value={vatMode} onChange={(e) => setVatMode(e.target.value as "add" | "remove")}>
-                  <option value="add">{L("does not include VAT", "ভ্যাট যোগ হয়নি")}</option>
-                  <option value="remove">{L("already includes VAT", "ভ্যাটসহ দেওয়া আছে")}</option>
-                </Select>
+                <Select value={vatMode} onChange={setVatMode} options={[{ value: "add", label: L("does not include VAT", "ভ্যাট যোগ হয়নি") }, { value: "remove", label: L("already includes VAT", "ভ্যাটসহ দেওয়া আছে") }]} />
               </Field>
             </>
           )}
@@ -259,9 +257,9 @@ export function FinanceCalculatorTool() {
 export function PercentageCalculatorTool() {
   const L = useL();
   const [v, setV] = useState({ a: "15", b: "2000", c: "450", d: "600", e: "800", f: "1000" });
-  const set = (k: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value });
+  const set = (k: keyof typeof v) => (n: string) => setV({ ...v, [k]: n });
   const box = (k: keyof typeof v, label: string) => (
-    <Input inputMode="decimal" aria-label={label} value={v[k]} onChange={set(k)} className="w-28 text-center" />
+    <NumberInput step="any" aria-label={label} value={v[k]} onChange={set(k)} className="w-28 text-center" />
   );
   const change = num(v.e) !== 0 ? ((num(v.f) - num(v.e)) / Math.abs(num(v.e))) * 100 : NaN;
   const rows = [
@@ -306,6 +304,7 @@ export function UnitConverterTool() {
   const [from, setFrom] = useState("bigha");
   const [to, setTo] = useState("decimal");
   const { units } = UNITS[group];
+  const unitOptions = units.map((x) => ({ value: x.id, label: L(x.en, x.bn) }));
   const n = num(value);
 
   return (
@@ -323,17 +322,13 @@ export function UnitConverterTool() {
         <div className="grid items-end gap-3 sm:grid-cols-[1fr_1.3fr_auto_1.3fr]">
           <NumberField label={L("Value", "মান")} value={value} onChange={setValue} />
           <Field label={L("From", "থেকে")}>
-            <Select value={from} onChange={(e) => setFrom(e.target.value)}>
-              {units.map((x) => <option key={x.id} value={x.id}>{L(x.en, x.bn)}</option>)}
-            </Select>
+            <Select value={from} onChange={setFrom} options={unitOptions} />
           </Field>
           <Button type="button" variant="outline" size="icon" aria-label={L("Swap units", "একক অদলবদল")} onClick={() => { setFrom(to); setTo(from); }}>
             <ArrowLeftRight className="size-4" />
           </Button>
           <Field label={L("To", "যে এককে চান")}>
-            <Select value={to} onChange={(e) => setTo(e.target.value)}>
-              {units.map((x) => <option key={x.id} value={x.id}>{L(x.en, x.bn)}</option>)}
-            </Select>
+            <Select value={to} onChange={setTo} options={unitOptions} />
           </Field>
         </div>
         <output className="block font-display text-4xl font-bold tabular-nums text-primary">
@@ -363,7 +358,7 @@ export function UnitConverterTool() {
   );
 }
 
-const GRADES = Object.keys(SCHOOL_GRADES) as SchoolGrade[];
+const GRADE_OPTIONS = (Object.keys(SCHOOL_GRADES) as SchoolGrade[]).map((g) => ({ value: g, label: `${g} (${SCHOOL_GRADES[g].toFixed(2)})` }));
 
 export function GpaCalculatorTool() {
   const L = useL();
@@ -379,6 +374,7 @@ export function GpaCalculatorTool() {
   const school = schoolGpa(subjects.map((s) => s.grade), optional === "none" ? null : optional);
   const rows = courses.map((c) => ({ credit: Math.max(0, num(c.credit)), point: Math.min(4, Math.max(0, num(c.point))) }));
   const removeLabel = L("Remove", "সরান");
+  const confirm = useConfirm();
 
   return (
     <div className="space-y-5">
@@ -397,20 +393,15 @@ export function GpaCalculatorTool() {
               {subjects.map((s, i) => (
                 <div key={s.id} className="flex items-end gap-2">
                   <Field className="flex-1" label={<>{L("Subject", "বিষয়")} <BnNumber value={i + 1} /></>}>
-                    <Select value={s.grade} onChange={(e) => setSubjects(subjects.map((x) => (x.id === s.id ? { ...x, grade: e.target.value as SchoolGrade } : x)))}>
-                      {GRADES.map((g) => <option key={g} value={g}>{g} ({SCHOOL_GRADES[g].toFixed(2)})</option>)}
-                    </Select>
+                    <Select value={s.grade} onChange={(grade) => setSubjects(subjects.map((x) => (x.id === s.id ? { ...x, grade } : x)))} options={GRADE_OPTIONS} />
                   </Field>
-                  <Button type="button" variant="ghost" size="icon" aria-label={removeLabel} disabled={subjects.length === 1} onClick={() => setSubjects(subjects.filter((x) => x.id !== s.id))}>
+                  <Button type="button" variant="ghost" size="icon" aria-label={removeLabel} disabled={subjects.length === 1} onClick={() => confirm(L(`Remove subject ${i + 1}?`, `বিষয় ${toBengaliDigits(i + 1)} মুছবেন?`), () => setSubjects(subjects.filter((x) => x.id !== s.id)))}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
               ))}
-              <Field label={L("Optional (4th) subject", "ঐচ্ছিক (৪র্থ) বিষয়")}>
-                <Select value={optional} onChange={(e) => setOptional(e.target.value as SchoolGrade | "none")}>
-                  <option value="none">{L("None", "নেই")}</option>
-                  {GRADES.map((g) => <option key={g} value={g}>{g} ({SCHOOL_GRADES[g].toFixed(2)})</option>)}
-                </Select>
+              <Field label={L("4th subject", "৪র্থ বিষয়")}>
+                <Select value={optional} onChange={setOptional} options={[{ value: "none", label: L("None", "নেই") }, ...GRADE_OPTIONS]} />
               </Field>
             </div>
             <Button type="button" variant="outline" size="sm" className="gap-1.5" onClick={() => { setSubjects([...subjects, { id: nextId, grade: "A+" }]); setNextId(nextId + 1); }}>
@@ -425,7 +416,7 @@ export function GpaCalculatorTool() {
                 <div key={c.id} className="grid grid-cols-[1fr_1fr_auto] items-end gap-2">
                   <NumberField label={`${L("Course credit", "কোর্স ক্রেডিট")} ${i + 1}`} value={c.credit} onChange={(v) => setCourses(courses.map((x) => (x.id === c.id ? { ...x, credit: v } : x)))} />
                   <NumberField label={L("Grade point (0 to 4)", "গ্রেড পয়েন্ট (০ থেকে ৪)")} value={c.point} onChange={(v) => setCourses(courses.map((x) => (x.id === c.id ? { ...x, point: v } : x)))} />
-                  <Button type="button" variant="ghost" size="icon" aria-label={removeLabel} disabled={courses.length === 1} onClick={() => setCourses(courses.filter((x) => x.id !== c.id))}>
+                  <Button type="button" variant="ghost" size="icon" aria-label={removeLabel} disabled={courses.length === 1} onClick={() => confirm(L(`Remove course ${i + 1}?`, `কোর্স ${toBengaliDigits(i + 1)} মুছবেন?`), () => setCourses(courses.filter((x) => x.id !== c.id)))}>
                     <Trash2 className="size-4" />
                   </Button>
                 </div>
@@ -520,10 +511,7 @@ export function ZakatCalculatorTool() {
         {f("goldPrice", L("Today's gold price per bhori (৳)", "আজকের সোনার দাম, প্রতি ভরি (৳)"))}
         {f("silverPrice", L("Today's silver price per bhori (৳)", "আজকের রুপার দাম, প্রতি ভরি (৳)"))}
         <Field label={L("Nisab based on", "নিসাবের ভিত্তি")}>
-          <Select value={basis} onChange={(e) => setBasis(e.target.value as "silver" | "gold")}>
-            <option value="silver">{L("Silver (52.5 bhori)", "রুপা (সাড়ে ৫২ ভরি)")}</option>
-            <option value="gold">{L("Gold (7.5 bhori)", "সোনা (সাড়ে ৭ ভরি)")}</option>
-          </Select>
+          <Select value={basis} onChange={setBasis} options={[{ value: "silver", label: L("Silver (52.5 bhori)", "রুপা (সাড়ে ৫২ ভরি)") }, { value: "gold", label: L("Gold (7.5 bhori)", "সোনা (সাড়ে ৭ ভরি)") }]} />
         </Field>
         {f("cash", L("Cash and bank balance (৳)", "নগদ ও ব্যাংকে জমা (৳)"))}
         {f("goldBhori", L("Gold you own (bhori)", "আপনার সোনা (ভরি)"))}

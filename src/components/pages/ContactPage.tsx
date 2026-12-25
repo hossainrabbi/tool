@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
-import { Article } from "@/components/pages/Article";
+import { Article } from "./Article";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Contact (যোগাযোগ)", description: `How to reach ${SITE.name}.`, alternates: { canonical: "/contact" } };
-
-export default function Page() {
+export function ContactPage() {
   const mail = SITE.contactEmail ? <a key="mail" href={`mailto:${SITE.contactEmail}`} className="font-semibold text-primary underline">{SITE.contactEmail}</a> : null;
   return (
     <Article

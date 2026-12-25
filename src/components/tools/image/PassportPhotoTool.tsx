@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Download } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, Field, Panel, Segmented, Select, useL } from "@/components/tools/ui";
+import { Check, ColorPicker, Field, Range, Select } from "@/components/tools/form";
+import { ErrorNote, Panel, Segmented, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
@@ -155,7 +156,7 @@ export function PassportPhotoTool() {
   };
 
   const range = (label: React.ReactNode, value: number, min: number, max: number, step: number, set: (n: number) => void) => (
-    <Field label={label}><input type="range" min={min} max={max} step={step} value={value} onChange={(e) => set(Number(e.target.value))} className="w-full cursor-pointer accent-primary" /></Field>
+    <Field label={label}><Range min={min} max={max} step={step} value={value} onChange={set} /></Field>
   );
 
   return (
@@ -166,20 +167,20 @@ export function PassportPhotoTool() {
         <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
           <Panel className="h-fit">
             <Field label={L("Photo size", "ছবির সাইজ")}>
-              <Select value={presetId} onChange={(e) => setPresetId(e.target.value)}>{PRESETS.map((p) => <option key={p.id} value={p.id}>{L(p.en, p.bn)}</option>)}</Select>
+              <Select value={presetId} onChange={setPresetId} options={PRESETS.map((p) => ({ value: p.id, label: L(p.en, p.bn) }))} />
             </Field>
             <div className="space-y-1.5">
               <p className="text-xs font-medium text-muted-foreground">{L("Background (for photos with the background removed)", "ব্যাকগ্রাউন্ড (যে ছবির ব্যাকগ্রাউন্ড সরানো হয়েছে)")}</p>
               <div className="flex gap-2">
                 {BACKGROUNDS.map((b) => <button key={b.color} type="button" aria-label={L(b.en, b.bn)} aria-pressed={bg === b.color} onClick={() => setBg(b.color)} className={cn("size-8 cursor-pointer rounded-full border border-border ring-offset-2 ring-offset-card", bg === b.color && "ring-2 ring-primary")} style={{ backgroundColor: b.color }} />)}
-                <input type="color" value={bg} onChange={(e) => setBg(e.target.value)} aria-label={L("Other color", "অন্য রঙ")} className="size-8 cursor-pointer rounded border border-border bg-transparent p-0.5" />
+                <ColorPicker className="size-8 rounded-full p-0.5 [&>span]:rounded-full" value={bg} onChange={setBg} aria-label={L("Other color", "অন্য রঙ")} />
               </div>
             </div>
             {range(<>{L("Zoom", "জুম")}: <BnNumber value={`${zoom.toFixed(2)}×`} /></>, zoom, 0.5, 3, 0.01, setZoom)}
             {range(L("Move left or right", "ডানে-বামে সরান"), offset.x, -0.6, 0.6, 0.005, (x) => setOffset({ ...offset, x }))}
             {range(L("Move up or down", "উপরে-নিচে সরান"), offset.y, -0.6, 0.6, 0.005, (y) => setOffset({ ...offset, y }))}
             {range(<>{L("Copies on A4", "A4-এ কপি")}: <BnNumber value={`${copies}/${slots.length}`} /></>, copies, 1, slots.length, 1, setWanted)}
-            <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground"><input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} className="accent-primary" />{L("Show cutting lines", "কাটার দাগ দেখান")}</label>
+            <Check checked={guides} onChange={setGuides}>{L("Show cutting lines", "কাটার দাগ দেখান")}</Check>
             <Segmented value={sheetType} onChange={setSheetType} label={L("Sheet file type", "শিটের ফাইল")} options={[{ id: "pdf", label: L("PDF, exact size", "PDF, সঠিক মাপ") }, { id: "jpg", label: "JPG 300 DPI" }]} />
             <div className="grid gap-2">
               <Button type="button" onClick={saveSheet} className="gap-2"><Download className="size-4" />{L("Download A4 sheet", "A4 শিট ডাউনলোড")}</Button>

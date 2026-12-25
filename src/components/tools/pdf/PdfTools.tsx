@@ -1,11 +1,16 @@
 "use client";
 
 import React, { useState } from "react";
-import { ArrowDown, ArrowUp, Download, FileText, Loader2, X } from "lucide-react";
+import { ArrowDown, ArrowUp, Download, Eye, Loader2, X } from "lucide-react";
 import { PDFDocument } from "pdf-lib";
+import { useConfirm } from "@/components/shared/Confirm";
 import { BatchDownloadBar } from "@/components/tools/BatchDownloadBar";
+import { DigitInput, NumberInput } from "@/components/tools/digit-input";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, FailedFiles, Field, Panel, Segmented, Stat, useL } from "@/components/tools/ui";
+import { Field, Range } from "@/components/tools/form";
+import { ErrorNote, FailedFiles, Panel, Segmented, Stat, useL } from "@/components/tools/ui";
+import { PreviewImage, PreviewThumb, usePreview } from "@/components/preview/Preview";
+import { cleanRange } from "@/lib/digits";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -23,6 +28,17 @@ import {
   rasterizePdf,
   renderPdfPage,
 } from "@/lib/pdf";
+
+interface PdfFile {
+  blob: Blob;
+  name: string;
+}
+
+/** Downloads a finished PDF and returns it for the preview. */
+function finish(blob: Blob, name: string): PdfFile {
+  saveAs(blob, name);
+  return { blob, name };
+}
 
 /** Runs one action at a time and turns failures into a readable message. */
 function useJob() {
@@ -52,8 +68,31 @@ function ActionButton({ busy, children, ...props }: React.ComponentProps<typeof 
   );
 }
 
-function FileOrderList({ files, onChange, preview }: { files: File[]; onChange: (f: File[]) => void; preview?: boolean }) {
+/** The finished file: saved at once, and kept here to look at or save again. */
+function PdfResult({ result }: { result: PdfFile | null }) {
   const L = useL();
+  const openPreview = usePreview();
+  if (!result) return null;
+  const item = { name: result.name, blob: result.blob, save: true };
+  return (
+    <div role="status" className="flex flex-col gap-5 rounded-2xl border border-success/40 bg-success/5 p-4 sm:flex-row sm:items-center">
+      <PreviewThumb item={item} onOpen={() => openPreview([item])} className="h-52 w-full shrink-0 rounded-xl sm:h-40 sm:w-36" />
+      <div className="min-w-0 flex-1">
+        <p className="font-display text-lg font-bold">{L("Your PDF is ready", "আপনার PDF তৈরি")}</p>
+        <p className="mt-1 break-words text-sm text-muted-foreground">{result.name}, <BnNumber value={formatBytes(result.blob.size)} /></p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <Button type="button" variant="outline" className="gap-2" onClick={() => openPreview([item])}><Eye className="size-4" />{L("Preview", "প্রিভিউ")}</Button>
+          <Button type="button" className="gap-2" onClick={() => saveAs(result.blob, result.name)}><Download className="size-4" />{L("Save again", "আবার সেভ করুন")}</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function FileOrderList({ files, onChange }: { files: File[]; onChange: (f: File[]) => void }) {
+  const L = useL();
+  const openPreview = usePreview();
+  const confirm = useConfirm();
   const move = (i: number, by: number) => {
     const next = [...files];
     [next[i], next[i + by]] = [next[i + by], next[i]];
@@ -64,17 +103,12 @@ function FileOrderList({ files, onChange, preview }: { files: File[]; onChange: 
       {files.map((f, i) => (
         <li key={`${f.name}-${f.size}-${i}`} className="flex items-center gap-3 px-3 py-2 text-sm">
           <span className="w-5 text-center text-xs text-muted-foreground"><BnNumber value={i + 1} /></span>
-          {preview ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={blobUrl(f)} alt="" className="size-10 rounded border border-border object-cover" />
-          ) : (
-            <FileText className="size-5 text-primary" />
-          )}
+          <PreviewThumb item={{ name: f.name, blob: f }} onOpen={() => openPreview(files.map((x) => ({ name: x.name, blob: x })), i)} className="h-20 w-16 shrink-0 rounded-lg" />
           <span className="min-w-0 flex-1 truncate">{f.name}</span>
           <span className="hidden text-xs text-muted-foreground sm:inline"><BnNumber value={formatBytes(f.size)} /></span>
           <Button type="button" variant="ghost" size="icon-sm" disabled={i === 0} aria-label={L("Move up", "উপরে নিন")} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></Button>
           <Button type="button" variant="ghost" size="icon-sm" disabled={i === files.length - 1} aria-label={L("Move down", "নিচে নিন")} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></Button>
-          <Button type="button" variant="ghost" size="icon-sm" aria-label={L("Remove", "সরান")} onClick={() => onChange(files.filter((_, j) => j !== i))}><X className="size-4" /></Button>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={L("Remove", "সরান")} onClick={() => confirm(L(`Remove "${f.name}"?`, `"${f.name}" সরাবেন?`), () => onChange(files.filter((_, j) => j !== i)), L("Your own copy on this device stays as it is.", "আপনার ডিভাইসের আসল ফাইলটি থাকবে।"))}><X className="size-4" /></Button>
         </li>
       ))}
     </ol>
@@ -85,8 +119,15 @@ export function PdfMergeTool() {
   const L = useL();
   const [files, setFiles] = useState<File[]>([]);
   const job = useJob();
+  const [result, setResult] = useState<PdfFile | null>(null);
+  const change = (next: File[]) => {
+    setFiles(next);
+    setResult(null);
+    job.setError(null);
+  };
   const merge = () =>
     job.run(async () => {
+      setResult(null);
       const out = await PDFDocument.create();
       for (const file of files) {
         try {
@@ -97,19 +138,20 @@ export function PdfMergeTool() {
           return;
         }
       }
-      saveAs(pdfBlob(await out.save()), "merged.pdf");
+      setResult(finish(pdfBlob(await out.save()), "merged.pdf"));
     });
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); job.setError(null); }} accept="application/pdf" multiple showPreviews={false} title={L("Drop two or more PDF files", "দুই বা তার বেশি PDF দিন")} />
+      <Dropzone files={files} onFilesChange={change} accept="application/pdf" multiple list={false} title={L("Drop two or more PDF files", "দুই বা তার বেশি PDF দিন")} />
       {files.length > 0 && (
         <Panel>
           <p className="text-xs text-muted-foreground">{L("Files are joined from top to bottom.", "উপর থেকে নিচে এই ক্রমে জোড়া লাগবে।")}</p>
-          <FileOrderList files={files} onChange={setFiles} />
+          <FileOrderList files={files} onChange={change} />
           <ErrorNote>{job.error}</ErrorNote>
           <div className="flex justify-end"><ActionButton busy={job.busy} disabled={files.length < 2} onClick={merge}>{L("Merge and download", "জোড়া দিয়ে ডাউনলোড")}</ActionButton></div>
         </Panel>
       )}
+      <PdfResult result={result} />
     </div>
   );
 }
@@ -120,12 +162,14 @@ export function PdfSplitTool() {
   const [total, setTotal] = useState(0);
   const [mode, setMode] = useState<"extract" | "parts" | "each">("extract");
   const [range, setRange] = useState("1");
+  const [result, setResult] = useState<PdfFile | null>(null);
   const job = useJob();
   const parsed = mode === "each" ? null : parsePageRanges(range, total);
 
   const pick = (next: File[]) => {
     setFiles(next);
     setTotal(0);
+    setResult(null);
     job.setError(null);
     if (next[0]) {
       void job.run(async () => {
@@ -138,6 +182,7 @@ export function PdfSplitTool() {
 
   const split = () =>
     job.run(async () => {
+      setResult(null);
       const src = await loadPdf(await files[0].arrayBuffer());
       const base = stripExtension(files[0].name);
       const make = async (indices: number[]) => {
@@ -146,7 +191,7 @@ export function PdfSplitTool() {
         return pdfBlob(await out.save());
       };
       const groups = mode === "each" ? src.getPageIndices().map((i) => [i]) : mode === "parts" ? parsed! : [parsed!.flat()];
-      if (groups.length === 1) return saveAs(await make(groups[0]), `${base}-pages.pdf`);
+      if (groups.length === 1) return setResult(finish(await make(groups[0]), `${base}-pages.pdf`));
       const { default: JSZip } = await import("jszip");
       const zip = new JSZip();
       for (const g of groups) {
@@ -158,7 +203,7 @@ export function PdfSplitTool() {
 
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={pick} accept="application/pdf" multiple={false} showPreviews={false} />
+      <Dropzone files={files} onFilesChange={pick} accept="application/pdf" multiple={false} />
       <ErrorNote>{job.error}</ErrorNote>
       {total > 0 && (
         <Panel>
@@ -170,13 +215,14 @@ export function PdfSplitTool() {
           <p className="text-sm">{L("Pages in this file:", "এই ফাইলে পৃষ্ঠা:")} <strong><BnNumber value={total} /></strong></p>
           {mode !== "each" && (
             <Field label={mode === "extract" ? L("Pages to keep, e.g. 1-3, 5, 8-", "যে পৃষ্ঠা চান, যেমন 1-3, 5, 8-") : L("One part per comma, e.g. 1-3, 4-6", "প্রতি কমায় একটি ভাগ, যেমন 1-3, 4-6")}>
-              <Input value={range} onChange={(e) => setRange(e.target.value)} />
+              <DigitInput clean={cleanRange} value={range} onChange={setRange} />
             </Field>
           )}
           {mode !== "each" && !parsed && <ErrorNote>{L(`Use page numbers from 1 to ${total}.`, "১ থেকে শেষ পৃষ্ঠার মধ্যে সঠিক নম্বর দিন।")}</ErrorNote>}
           <div className="flex justify-end"><ActionButton busy={job.busy} disabled={mode !== "each" && !parsed} onClick={split}>{L("Split and download", "আলাদা করে ডাউনলোড")}</ActionButton></div>
         </Panel>
       )}
+      <PdfResult result={result} />
     </div>
   );
 }
@@ -191,8 +237,16 @@ export function ImageToPdfTool() {
   const [failed, setFailed] = useState<string[]>([]);
   const job = useJob();
 
+  const [result, setResult] = useState<PdfFile | null>(null);
+  const change = (next: File[]) => {
+    setFiles(next);
+    setFailed([]);
+    setResult(null);
+  };
+
   const create = () =>
     job.run(async () => {
+      setResult(null);
       const doc = await PDFDocument.create();
       const bad: string[] = [];
       for (const file of files) {
@@ -220,26 +274,27 @@ export function ImageToPdfTool() {
         }
       }
       setFailed(bad);
-      if (doc.getPageCount() > 0) saveAs(pdfBlob(await doc.save()), "images.pdf");
+      if (doc.getPageCount() > 0) setResult(finish(pdfBlob(await doc.save()), "images.pdf"));
     });
 
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setFailed([]); }} accept="image/*" multiple showPreviews={false} title={L("Drop photos or scans", "ছবি বা স্ক্যান দিন")} />
+      <Dropzone files={files} onFilesChange={change} accept="image/*" multiple list={false} title={L("Drop photos or scans", "ছবি বা স্ক্যান দিন")} />
       <FailedFiles names={failed} />
       <ErrorNote>{job.error}</ErrorNote>
       {files.length > 0 && (
         <Panel>
-          <FileOrderList files={files} onChange={setFiles} preview />
+          <FileOrderList files={files} onChange={change} />
           <div className="grid items-end gap-4 sm:grid-cols-2">
             <Segmented value={size} onChange={setSize} options={[{ id: "a4", label: L("A4 pages", "A4 পৃষ্ঠা") }, { id: "fit", label: L("Same size as image", "ছবির সমান") }]} />
             <Field label={<>{L("Margin", "মার্জিন")}: <BnNumber value={margin} /> pt</>}>
-              <input type="range" min={0} max={72} value={margin} onChange={(e) => setMargin(Number(e.target.value))} className="w-full cursor-pointer accent-primary" />
+              <Range min={0} max={72} value={margin} onChange={setMargin} />
             </Field>
           </div>
           <div className="flex justify-end"><ActionButton busy={job.busy} onClick={create}>{L("Create PDF", "PDF তৈরি করুন")}</ActionButton></div>
         </Panel>
       )}
+      <PdfResult result={result} />
     </div>
   );
 }
@@ -274,7 +329,7 @@ export function PdfToJpgTool() {
 
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setPages([]); job.setError(null); }} accept="application/pdf" multiple={false} showPreviews={false} disabled={job.busy} />
+      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setPages([]); job.setError(null); }} accept="application/pdf" multiple={false} disabled={job.busy} />
       <Panel>
         <div className="grid gap-4 sm:grid-cols-2">
           <Segmented value={dpi} onChange={setDpi} label={L("Quality", "মান")} options={[{ id: "96", label: L("Screen", "স্ক্রিন") }, { id: "150", label: L("Good", "ভালো") }, { id: "300", label: L("Print, 300 DPI", "প্রিন্ট, ৩০০ DPI") }]} />
@@ -289,11 +344,13 @@ export function PdfToJpgTool() {
       {pages.length > 0 && !job.busy && <BatchDownloadBar items={pages.map((p) => ({ filename: p.name, blob: p.blob }))} zipFilename={`${files[0] ? stripExtension(files[0].name) : "pdf"}-images.zip`} />}
       <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
         {pages.map((p, i) => (
-          <button key={p.name} type="button" onClick={() => saveAs(p.blob, p.name)} className="group cursor-pointer rounded-xl border border-border bg-card p-2 text-left">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={blobUrl(p.blob)} alt={`${L("Page", "পৃষ্ঠা")} ${i + 1}`} className="h-48 w-full rounded-lg bg-muted object-contain" />
-            <span className="flex items-center justify-between p-2 text-xs"><span><BnNumber value={i + 1} /></span><span className="flex items-center gap-1 text-primary group-hover:underline"><Download className="size-3.5" />{L("Download", "ডাউনলোড")}</span></span>
-          </button>
+          <div key={p.name} className="rounded-xl border border-border bg-card p-2">
+            <PreviewImage items={pages.map((x) => ({ name: x.name, blob: x.blob }))} index={i} alt={`${L("Page", "পৃষ্ঠা")} ${i + 1}`} className="h-48 w-full rounded-lg bg-muted" />
+            <div className="flex items-center justify-between pl-2 pt-1.5 text-xs">
+              <BnNumber value={i + 1} />
+              <Button type="button" size="sm" variant="ghost" className="gap-1.5 text-primary" onClick={() => saveAs(p.blob, p.name)}><Download className="size-3.5" />{L("Download", "ডাউনলোড")}</Button>
+            </div>
+          </div>
         ))}
       </div>
     </div>
@@ -302,6 +359,7 @@ export function PdfToJpgTool() {
 
 export function PdfCompressTool() {
   const L = useL();
+  const openPreview = usePreview();
   const [files, setFiles] = useState<File[]>([]);
   const [level, setLevel] = useState<"light" | "medium" | "strong">("medium");
   const [progress, setProgress] = useState("");
@@ -323,7 +381,7 @@ export function PdfCompressTool() {
 
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setResult(null); job.setError(null); }} accept="application/pdf" multiple={false} showPreviews={false} disabled={job.busy} />
+      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setResult(null); job.setError(null); }} accept="application/pdf" multiple={false} disabled={job.busy} />
       <Panel>
         <Segmented value={level} onChange={(v) => { setLevel(v); setResult(null); }} options={[
           { id: "light", label: L("Light, text stays text", "হালকা, লেখা ঠিক থাকে") },
@@ -349,7 +407,7 @@ export function PdfCompressTool() {
           {saved < 1 ? (
             <p className="text-sm">{L("This setting did not make the file smaller. Your original is already compact; keep it or try a stronger level.", "এই সেটিংসে ফাইল ছোট হয়নি। আসল ফাইলটিই রাখুন, অথবা আরও জোরালো লেভেল দিন।")}</p>
           ) : (
-            <div className="flex justify-end"><ActionButton busy={false} onClick={() => saveAs(result.blob, result.name)}>{L("Download PDF", "PDF ডাউনলোড")}</ActionButton></div>
+            <div className="flex flex-wrap justify-end gap-2"><Button type="button" variant="outline" className="gap-2" onClick={() => openPreview([{ name: result.name, blob: result.blob, save: true }])}><Eye className="size-4" />{L("Preview", "প্রিভিউ")}</Button><ActionButton busy={false} onClick={() => saveAs(result.blob, result.name)}>{L("Download PDF", "PDF ডাউনলোড")}</ActionButton></div>
           )}
         </Panel>
       )}
@@ -368,10 +426,12 @@ export function PdfStampTool() {
   const [text, setText] = useState("CONFIDENTIAL");
   const [opacity, setOpacity] = useState(25);
   const [range, setRange] = useState("");
+  const [result, setResult] = useState<PdfFile | null>(null);
   const job = useJob();
 
   const apply = () =>
     job.run(async () => {
+      setResult(null);
       const doc = await loadPdf(await files[0].arrayBuffer());
       const writer = new PdfTextWriter(doc);
       const pages = doc.getPages();
@@ -403,12 +463,12 @@ export function PdfStampTool() {
           await writer.draw(p, label, x, p.height - 34, css);
         }
       }
-      saveAs(pdfBlob(await doc.save()), `${stripExtension(files[0].name)}-${mode === "watermark" ? "watermarked" : "numbered"}.pdf`);
+      setResult(finish(pdfBlob(await doc.save()), `${stripExtension(files[0].name)}-${mode === "watermark" ? "watermarked" : "numbered"}.pdf`));
     });
 
   return (
     <div className="space-y-6">
-      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); job.setError(null); }} accept="application/pdf" multiple={false} showPreviews={false} />
+      <Dropzone files={files} onFilesChange={(f) => { setFiles(f); setResult(null); job.setError(null); }} accept="application/pdf" multiple={false} />
       <Panel>
         <Segmented value={mode} onChange={setMode} options={[
           { id: "numbers", label: L("Page numbers", "পৃষ্ঠা নম্বর") },
@@ -420,21 +480,22 @@ export function PdfStampTool() {
           {mode === "bates" && (
             <>
               <Field label={L("Text before the number", "নম্বরের আগের লেখা")}><Input value={prefix} onChange={(e) => setPrefix(e.target.value)} /></Field>
-              <Field label={L("Start at", "শুরুর নম্বর")}><Input type="number" min={0} value={start} onChange={(e) => setStart(e.target.value)} /></Field>
+              <Field label={L("Start at", "শুরুর নম্বর")}><NumberInput min={0} value={start} onChange={setStart} /></Field>
             </>
           )}
           {mode === "watermark" && (
             <>
               <Field label={L("Watermark text", "ওয়াটারমার্ক লেখা")}><Input value={text} onChange={(e) => setText(e.target.value)} /></Field>
-              <Field label={<>{L("Visibility", "স্পষ্টতা")}: <BnNumber value={`${opacity}%`} /></>}><input type="range" min={5} max={80} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="h-10 w-full cursor-pointer accent-primary" /></Field>
+              <Field label={<>{L("Visibility", "স্পষ্টতা")}: <BnNumber value={`${opacity}%`} /></>}><Range min={5} max={80} value={opacity} onChange={setOpacity} /></Field>
             </>
           )}
-          <Field label={L("Only these pages (empty = all)", "শুধু এই পৃষ্ঠায় (খালি = সব)")}><Input value={range} onChange={(e) => setRange(e.target.value)} placeholder="1-3, 5" /></Field>
+          <Field label={L("Only these pages (empty = all)", "শুধু এই পৃষ্ঠায় (খালি = সব)")}><DigitInput clean={cleanRange} value={range} onChange={setRange} placeholder="1-3, 5" /></Field>
         </div>
         {mode !== "watermark" && <Segmented value={place} onChange={setPlace} label={L("Position", "অবস্থান")} options={[{ id: "left", label: L("Bottom left", "নিচে বামে") }, { id: "center", label: L("Bottom center", "নিচে মাঝে") }, { id: "right", label: L("Bottom right", "নিচে ডানে") }]} />}
         <ErrorNote>{job.error}</ErrorNote>
         <div className="flex justify-end"><ActionButton busy={job.busy} disabled={!files[0]} onClick={apply}>{L("Add and download", "যোগ করে ডাউনলোড")}</ActionButton></div>
       </Panel>
+      <PdfResult result={result} />
     </div>
   );
 }

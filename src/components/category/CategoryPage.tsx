@@ -1,8 +1,8 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
 import { ChevronRight } from "lucide-react";
+import { Link } from "@/components/shared/LocaleLink";
 import { AdSlot } from "@/components/ads/AdSlot";
 import { ToolGrid } from "@/components/tools/ToolCard";
 import { useL } from "@/components/tools/ui";
@@ -19,11 +19,11 @@ export function CategoryPage({ id }: { id: string }) {
   const tools = getToolsByCategory(category.id);
   return (
     <div style={catStyle(category.id)}>
-      <header className="relative overflow-hidden bg-cat-solid text-white">
+      <header className="relative -mt-20 overflow-hidden bg-cat-solid text-white">
         <div aria-hidden="true" className="absolute -right-6 top-1/2 hidden -translate-y-1/2 rotate-[-8deg] grid-cols-4 gap-4 md:grid">
           {tools.slice(0, 8).map((t) => <span key={t.id} className="grid size-24 place-items-center rounded-3xl bg-white/14"><t.icon className="size-11" strokeWidth={1.5} /></span>)}
         </div>
-        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-8 sm:px-6 lg:px-8 lg:pb-20">
+        <div className="relative mx-auto max-w-7xl px-4 pb-16 pt-28 sm:px-6 lg:px-8 lg:pb-20">
           <nav aria-label={L("Breadcrumb", "অবস্থান")} className="flex items-center gap-1.5 text-sm">
             <Link href="/" className="hover:underline">{L("Home", "হোম")}</Link>
             <ChevronRight className="size-4" /><span aria-current="page">{category.label[locale]}</span>

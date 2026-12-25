@@ -3,7 +3,8 @@
 import React, { useState } from "react";
 import { Download } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, Field, Panel, Select, useL } from "@/components/tools/ui";
+import { Field, Select } from "@/components/tools/form";
+import { ErrorNote, Panel, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { saveAs } from "@/lib/download";
@@ -81,7 +82,7 @@ export function DataConverterTool() {
         <Panel>
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="flex flex-wrap items-end gap-4">
-              {sheets.length > 1 && <Field label={L("Sheet", "শিট")}><Select value={active} onChange={(e) => setActive(Number(e.target.value))}>{sheets.map((s, i) => <option key={s.name} value={i}>{s.name}</option>)}</Select></Field>}
+              {sheets.length > 1 && <Field label={L("Sheet", "শিট")}><Select value={active} onChange={setActive} options={sheets.map((s, i) => ({ value: i, label: s.name }))} className="min-w-40" /></Field>}
               <p className="text-sm text-muted-foreground"><BnNumber value={rows.length} /> {L("rows", "টি সারি")}, <BnNumber value={columns.length} /> {L("columns", "টি কলাম")}</p>
             </div>
             <div className="flex gap-2">{(["csv", "json", "xlsx"] as const).map((t) => <Button key={t} type="button" size="sm" variant="outline" onClick={() => save(t)} className="gap-1.5"><Download className="size-3.5" />{t === "xlsx" ? "Excel" : t.toUpperCase()}</Button>)}</div>

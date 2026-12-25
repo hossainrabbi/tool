@@ -2,7 +2,9 @@
 
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Pause, Play, Square } from "lucide-react";
-import { CopyButton, ErrorNote, Field, Panel, Select, Stat, TextArea, useL } from "@/components/tools/ui";
+import { useConfirm } from "@/components/shared/Confirm";
+import { Field, Range, Select } from "@/components/tools/form";
+import { CopyButton, ErrorNote, Panel, Stat, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber, toBengaliDigits } from "@/components/shared/BnNumber";
@@ -11,6 +13,7 @@ import { camelCase, cleanSpaces, kebabCase, pascalCase, sentenceCase, snakeCase,
 
 export function WordCounterTool() {
   const L = useL();
+  const confirm = useConfirm();
   const [text, setText] = useState("");
   const s = useMemo(() => textStats(text), [text]);
   return (
@@ -25,7 +28,7 @@ export function WordCounterTool() {
       </div>
       <TextArea rows={12} value={text} onChange={(e) => setText(e.target.value)} aria-label={L("Your text", "আপনার লেখা")} placeholder={L("Type or paste English or Bangla text here...", "ইংরেজি বা বাংলা লেখা এখানে লিখুন বা পেস্ট করুন...")} />
       <div className="flex justify-end gap-2">
-        <Button type="button" size="sm" variant="ghost" onClick={() => setText("")} disabled={!text}>{L("Clear", "মুছুন")}</Button>
+        <Button type="button" size="sm" variant="ghost" onClick={() => confirm(L("Clear all the text?", "সব লেখা মুছবেন?"), () => setText(""))} disabled={!text}>{L("Clear", "মুছুন")}</Button>
         <CopyButton text={text} />
       </div>
     </Panel>
@@ -161,12 +164,10 @@ export function TextToSpeechTool() {
       <TextArea rows={8} value={text} onChange={(e) => setText(e.target.value)} aria-label={L("Text to read", "যে লেখা পড়ে শোনাবে")} placeholder={L("Type the text you want to hear...", "যে লেখা শুনতে চান তা লিখুন...")} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={L("Voice", "কণ্ঠ")}>
-          <Select value={voice?.voiceURI ?? ""} onChange={(e) => setVoiceUri(e.target.value)} disabled={voices.length === 0}>
-            {sorted.map((v) => <option key={v.voiceURI} value={v.voiceURI}>{v.name} ({v.lang})</option>)}
-          </Select>
+          <Select value={voice?.voiceURI ?? ""} onChange={setVoiceUri} disabled={voices.length === 0} placeholder={L("No voice on this device", "এই ডিভাইসে কণ্ঠ নেই")} options={sorted.map((v) => ({ value: v.voiceURI, label: `${v.name} (${v.lang})` }))} />
         </Field>
         <Field label={<>{L("Speed", "গতি")}: <BnNumber value={`${rate}×`} /></>}>
-          <input type="range" min={0.5} max={2} step={0.1} value={rate} onChange={(e) => setRate(Number(e.target.value))} className="h-10 w-full cursor-pointer accent-primary" />
+          <Range min={0.5} max={2} step={0.1} value={rate} onChange={setRate} />
         </Field>
       </div>
       {isBangla && voices.length > 0 && !voices.some((v) => v.lang.startsWith("bn")) && (

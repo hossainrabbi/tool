@@ -2,6 +2,8 @@
 
 import React from "react";
 import { BnNumber } from "@/components/shared/BnNumber";
+import { Range } from "@/components/tools/form";
+import { NumberInput } from "@/components/tools/digit-input";
 import { useL } from "@/components/tools/ui";
 import { formatTime } from "@/hooks/useFFmpeg";
 
@@ -24,34 +26,24 @@ export function TrimRange({
     value: number,
     update: (v: number) => void
   ) => (
-    <label className="block space-y-1.5">
+    <div className="block space-y-1">
       <span className="flex items-center justify-between text-xs">
         <span className="text-muted-foreground">{label}</span>
         <span className="flex items-center gap-2 font-semibold tabular-nums">
           <BnNumber value={formatTime(value)} />
-          <input
-            type="number"
+          <NumberInput
             min={0}
             max={duration}
             step={0.1}
             value={Number(value.toFixed(1))}
-            onChange={(e) => update(Number(e.target.value) || 0)}
+            onChange={(v) => update(Number(v) || 0)}
             aria-label={`${label} (s)`}
-            className="h-7 w-20 rounded-md border border-input bg-background px-2 text-right"
+            className="h-9 w-22 rounded-lg px-2.5 text-right"
           />
         </span>
       </span>
-      <input
-        type="range"
-        min={0}
-        max={duration || 1}
-        step={0.1}
-        value={value}
-        onChange={(e) => update(Number(e.target.value))}
-        aria-label={label}
-        className="w-full cursor-pointer accent-primary"
-      />
-    </label>
+      <Range min={0} max={duration || 1} step={0.1} value={value} onChange={update} aria-label={label} />
+    </div>
   );
 
   return (

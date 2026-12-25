@@ -294,6 +294,8 @@ export interface CleanEncodeOptions {
   maxWidth?: number;
   maxHeight?: number;
   backgroundColor?: string;
+  /** Lowers the quality below `quality` as far as needed to fit. PNG has no quality, so it ignores this. */
+  maxBytes?: number;
 }
 
 /**
@@ -353,7 +355,24 @@ export async function reencodeCleanImage(
   ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
   const quality = options.quality ?? 0.92;
-  const blob = await canvasToBlob(canvas, targetMime, quality);
+  let blob = await canvasToBlob(canvas, targetMime, quality);
+
+  if (options.maxBytes && blob.size > options.maxBytes && blob.type !== "image/png") {
+    // Look for the best quality that still fits, but never go below a usable one.
+    let low = Math.min(quality, 0.25);
+    let high = quality;
+    blob = await canvasToBlob(canvas, targetMime, low);
+    for (let i = 0; i < 4 && blob.size <= options.maxBytes && high - low > 0.01; i++) {
+      const middle = (low + high) / 2;
+      const attempt = await canvasToBlob(canvas, targetMime, middle);
+      if (attempt.size <= options.maxBytes) {
+        low = middle;
+        blob = attempt;
+      } else {
+        high = middle;
+      }
+    }
+  }
 
   return {
     blob,

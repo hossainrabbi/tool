@@ -8,6 +8,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { MOVED_TOOLS } from "./moved-tools";
+import { TOOL_AKA } from "./tool-aka";
 
 export type ToolCategoryId = "image" | "pdf" | "media" | "text" | "calc" | "social" | "dev";
 export type Localized = Record<"en" | "bn", string>;
@@ -62,9 +63,9 @@ const ALL_TOOLS: ToolDefinition[] = [
   tool("image", "bd-job-photo", IdCard, ["Job Application Photo & Signature", "চাকরির আবেদনের ছবি ও স্বাক্ষর"], ["Get the 300×300 photo and 300×80 signature that online forms ask for.", "অনলাইন ফর্মের ৩০০×৩০০ ছবি ও ৩০০×৮০ স্বাক্ষর তৈরি করুন।"], "teletalk bcs job signature 300x300 300x80 form chakri sakkhor", { popular: true }),
   tool("image", "image-converter", FileImage, ["Image Converter", "ইমেজ কনভার্টার"], ["Change photos between JPG, PNG, WebP and AVIF.", "JPG, PNG, WebP ও AVIF-এর মধ্যে ছবি বদলান।"], "convert jpg png webp avif format"),
   tool("image", "image-to-text", ScanText, ["Image to Text (OCR)", "ছবি থেকে লেখা (OCR)"], ["Copy Bangla and English text out of photos and scans.", "ছবি বা স্ক্যান থেকে বাংলা ও ইংরেজি লেখা কপি করুন।"], "ocr extract text scan bangla lekha photo", { isNew: true, popular: true }),
-  tool("image", "image-resizer", Scaling, ["Image Resizer", "ছবির মাপ বদলান"], ["Set an exact width and height in pixels, or scale by percent.", "পিক্সেল বা শতাংশে ছবির মাপ ঠিক করুন।"], "resize dimension pixel width height scale"),
+  tool("image", "image-resizer", Scaling, ["Image Resizer", "ছবির মাপ বদলান"], ["Set an exact width and height in pixels for many photos.", "একসাথে অনেক ছবির মাপ পিক্সেলে ঠিক করুন।"], "resize dimension pixel width height scale"),
   tool("image", "image-frame-crop", Frame, ["Crop & Frame for Social", "সোশ্যাল সাইজে ক্রপ ও ফ্রেম"], ["Fit photos to post, story and cover sizes.", "পোস্ট, স্টোরি ও কভার সাইজে ছবি বসান।"], "crop frame instagram facebook story square border"),
-  tool("image", "bulk-watermark", Droplets, ["Photo Watermark", "ছবিতে ওয়াটারমার্ক"], ["Put your name or logo on many photos at once.", "একসাথে অনেক ছবিতে নাম বা লোগো বসান।"], "watermark logo text protect bulk batch"),
+  tool("image", "bulk-watermark", Droplets, ["Photo Watermark", "ছবিতে ওয়াটারমার্ক"], ["Put your name or shop on many photos at once.", "একসাথে অনেক ছবিতে নাম বা লোগো বসান।"], "watermark logo text protect bulk batch"),
   tool("image", "color-palette-extractor", Palette, ["Color Palette from Image", "ছবির রঙের প্যালেট"], ["Find the main colors of a photo with HEX codes.", "ছবির প্রধান রঙগুলো HEX কোডসহ বের করুন।"], "color palette hex extract picker"),
   tool("image", "exif-inspector", FileSearch, ["Photo Info Viewer (EXIF)", "ছবির তথ্য দেখুন (EXIF)"], ["See the camera, date and GPS location hidden in a photo.", "ছবিতে লুকানো ক্যামেরা, তারিখ ও GPS অবস্থান দেখুন।"], "exif metadata gps location camera date"),
   tool("image", "remove-ai-label", ShieldOff, ["Image Metadata Remover", "ছবির মেটাডেটা রিমুভার"], ["Delete GPS, camera and software data before you share a photo.", "শেয়ার করার আগে ছবির GPS, ক্যামেরা ও সফটওয়্যারের তথ্য মুছুন।"], "remove metadata exif ai label c2pa privacy clean"),
@@ -89,7 +90,7 @@ const ALL_TOOLS: ToolDefinition[] = [
   tool("media", "screen-recorder", MonitorUp, ["Screen Recorder", "স্ক্রিন রেকর্ডার"], ["Record a tab, window or your whole screen.", "ট্যাব, উইন্ডো বা পুরো স্ক্রিন রেকর্ড করুন।"], "screen record capture video tutorial"),
   tool("media", "srt-converter", Subtitles, ["Subtitle Converter & Sync", "সাবটাইটেল কনভার্টার ও সিঙ্ক"], ["Change SRT and VTT files and fix their timing.", "SRT ও VTT ফাইল বদলান এবং সময় ঠিক করুন।"], "srt vtt subtitle caption sync shift"),
   // Text
-  tool("text", "bijoy-unicode", Languages, ["Bijoy to Unicode Converter", "বিজয় ↔ ইউনিকোড কনভার্টার"], ["Convert SutonnyMJ text to Unicode Bangla and back.", "SutonnyMJ লেখা ইউনিকোডে এবং ইউনিকোড থেকে বিজয়ে বদলান।"], "bijoy unicode sutonnymj avro ansi bangla converter", { popular: true }),
+  tool("text", "bijoy-unicode", Languages, ["Bijoy to Unicode Converter", "বিজয় ↔ ইউনিকোড কনভার্টার"], ["Convert SutonnyMJ text to Unicode Bangla and back.", "বিজয়ের লেখা ইউনিকোডে বদলান, আবার ইউনিকোড থেকে বিজয়েও।"], "bijoy unicode sutonnymj avro ansi bangla converter", { popular: true }),
   tool("text", "word-counter", FileText, ["Word Counter", "শব্দ গণনা"], ["Count words, letters and reading time in Bangla or English.", "বাংলা বা ইংরেজি লেখার শব্দ, অক্ষর ও পড়ার সময় গুনুন।"], "word character count letter sentence"),
   tool("text", "bangla-number-converter", Hash, ["Number to Bangla Words", "সংখ্যা থেকে কথায়"], ["Write taka amounts in words and switch between ১২৩ and 123.", "টাকার অঙ্ক কথায় লিখুন, ১২৩ ও 123 বদলান।"], "number to words taka kothay bangla digit cheque amount", { popular: true }),
   tool("text", "case-converter", CaseSensitive, ["Case Converter", "কেস কনভার্টার"], ["Switch to UPPERCASE, Title Case, camelCase and more.", "UPPERCASE, Title Case, camelCase ইত্যাদিতে বদলান।"], "uppercase lowercase title camel snake text case"),
@@ -158,16 +159,19 @@ export function searchTools(query: string): ToolDefinition[] {
   const scored = TOOLS.map((t) => {
     const title = `${t.title.en} ${t.title.bn}`.toLowerCase().normalize("NFC");
     const cat = getCategory(t.category);
-    const rest = `${t.id} ${t.keywords} ${t.description.en} ${t.description.bn} ${cat?.label.en} ${cat?.label.bn}`.toLowerCase().normalize("NFC");
+    const rest = `${t.id} ${t.keywords} ${TOOL_AKA[t.id]?.join(" ") ?? ""} ${t.description.en} ${t.description.bn} ${cat?.label.en} ${cat?.label.bn}`.toLowerCase().normalize("NFC");
     let score = 0;
+    let missed = 0;
     for (const w of words) {
       if (title.split(/\s+/).some((x) => x.startsWith(w))) score += 4;
       else if (title.includes(w)) score += 3;
       else if (rest.split(/\s+/).some((x) => x.startsWith(w))) score += 2;
       else if (rest.includes(w)) score += 1;
-      else return { t, score: 0 };
+      else missed++;
     }
-    return { t, score: score + (t.popular ? 0.5 : 0) };
+    return { t, missed, score: score && score + (t.popular ? 0.5 : 0) };
   });
-  return scored.filter((x) => x.score > 0).sort((a, b) => b.score - a.score).map((x) => x.t);
+  // Every word should match. If no tool has them all, half is enough: "bijoy theke unicode", "boyosh hisab".
+  const allowed = scored.some((x) => x.missed === 0) ? 0 : words.length / 2;
+  return scored.filter((x) => x.score > 0 && x.missed <= allowed).sort((a, b) => b.score - a.score).map((x) => x.t);
 }

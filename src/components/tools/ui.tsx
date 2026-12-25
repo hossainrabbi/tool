@@ -3,6 +3,7 @@
 import React, { useState } from "react";
 import { AlertCircle, Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useI18n } from "@/lib/i18n/context";
 import { copyToClipboard } from "@/lib/clipboard";
 import { cn } from "@/lib/utils";
@@ -22,46 +23,7 @@ export function Panel({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-export function Field({
-  label,
-  children,
-  className,
-}: {
-  label: React.ReactNode;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <label className={cn("block space-y-1.5", className)}>
-      <span className="block text-xs font-semibold text-foreground/80">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-export function TextArea({ className, ...props }: React.ComponentProps<"textarea">) {
-  return (
-    <textarea
-      className={cn(
-        "w-full resize-y rounded-xl border border-input bg-card p-3.5 text-sm leading-relaxed outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15",
-        className
-      )}
-      {...props}
-    />
-  );
-}
-
-export function Select({ className, ...props }: React.ComponentProps<"select">) {
-  return (
-    <select
-      className={cn(
-        "h-11 w-full rounded-xl border border-input bg-card px-3 text-sm outline-none focus-visible:border-primary focus-visible:ring-4 focus-visible:ring-ring/15",
-        className
-      )}
-      {...props}
-    />
-  );
-}
+export { Textarea as TextArea } from "@/components/ui/textarea";
 
 export function Segmented<T extends string>({
   value,
@@ -75,28 +37,21 @@ export function Segmented<T extends string>({
   label?: string;
 }) {
   return (
-    <div
-      role="group"
+    <ToggleGroup
+      type="single"
+      value={value}
+      // Pressing the active choice again must not clear it.
+      onValueChange={(v) => v && onChange(v as T)}
       aria-label={label}
-      className="flex gap-1 overflow-x-auto rounded-xl bg-muted p-1 no-scrollbar"
+      spacing={1}
+      className="no-scrollbar w-full gap-1 overflow-x-auto rounded-xl bg-muted p-1 sm:w-auto"
     >
       {options.map((o) => (
-        <button
-          key={o.id}
-          type="button"
-          aria-pressed={value === o.id}
-          onClick={() => onChange(o.id)}
-          className={cn(
-            "h-9 flex-1 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 text-xs font-semibold transition-colors",
-            value === o.id
-              ? "bg-cat-solid text-white"
-              : "text-muted-foreground hover:text-foreground"
-          )}
-        >
+        <ToggleGroupItem key={o.id} value={o.id} className="h-9 min-w-max flex-auto shrink-0 cursor-pointer rounded-lg px-3 text-xs font-semibold text-muted-foreground transition-colors duration-200 hover:bg-card hover:text-foreground data-[state=on]:bg-cat-solid data-[state=on]:text-white">
           {o.label}
-        </button>
+        </ToggleGroupItem>
       ))}
-    </div>
+    </ToggleGroup>
   );
 }
 

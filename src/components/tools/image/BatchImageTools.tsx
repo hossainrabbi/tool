@@ -1,10 +1,12 @@
 "use client";
 
 import React, { useState } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { Crop, Loader2, Palette, Stamp } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
 import { ImageResultGrid, type ImageResult } from "@/components/tools/image/ImageResultGrid";
-import { CopyButton, FailedFiles, Field, Panel, Segmented, Select, mapFiles, useL } from "@/components/tools/ui";
+import { ColorPicker, Field, Range, Select } from "@/components/tools/form";
+import { CopyButton, FailedFiles, Panel, Segmented, mapFiles, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -117,28 +119,23 @@ export function ImageResizerTool() {
           <Field label={L("Preset", "প্রিসেট")}>
             <Select
               value={preset}
-              onChange={(e) => {
-                setPreset(e.target.value);
-                const p = SIZE_PRESETS.find((s) => s.id === e.target.value);
+              onChange={(id) => {
+                setPreset(id);
+                const p = SIZE_PRESETS.find((s) => s.id === id);
                 if (p && p.w > 0) {
                   setWidth(String(p.w));
                   setHeight(String(p.h));
                   setMode("crop");
                 }
               }}
-            >
-              {SIZE_PRESETS.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {L(p.en, p.bn)} {p.w > 0 ? `(${p.w}×${p.h})` : ""}
-                </option>
-              ))}
-            </Select>
+              options={SIZE_PRESETS.map((p) => ({ value: p.id, label: `${L(p.en, p.bn)}${p.w > 0 ? ` (${p.w}×${p.h})` : ""}` }))}
+            />
           </Field>
           <Field label={L("Width (px)", "প্রস্থ (px)")}>
-            <Input type="number" min={1} max={12000} value={width} onChange={(e) => { setWidth(e.target.value); setPreset("custom"); }} />
+            <NumberInput min={1} max={12000} value={width} onChange={(v) => { setWidth(v); setPreset("custom"); }} />
           </Field>
           <Field label={L("Height (px)", "উচ্চতা (px)")}>
-            <Input type="number" min={1} max={12000} value={height} onChange={(e) => { setHeight(e.target.value); setPreset("custom"); }} />
+            <NumberInput min={1} max={12000} value={height} onChange={(v) => { setHeight(v); setPreset("custom"); }} />
           </Field>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-4">
@@ -224,26 +221,26 @@ export function BulkWatermarkTool() {
             <Input value={text} onChange={(e) => setText(e.target.value)} />
           </Field>
           <Field label={L("Position", "অবস্থান")}>
-            <Select value={spot} onChange={(e) => setSpot(e.target.value as Spot)}>
-              <option value="bottom-right">{L("Bottom right", "নিচে ডানে")}</option>
-              <option value="bottom-left">{L("Bottom left", "নিচে বামে")}</option>
-              <option value="top-right">{L("Top right", "উপরে ডানে")}</option>
-              <option value="center">{L("Center", "মাঝখানে")}</option>
-              <option value="tile">{L("Repeat across the image", "পুরো ছবিজুড়ে")}</option>
-            </Select>
+            <Select value={spot} onChange={setSpot} options={[
+              { value: "bottom-right", label: L("Bottom right", "নিচে ডানে") },
+              { value: "bottom-left", label: L("Bottom left", "নিচে বামে") },
+              { value: "top-right", label: L("Top right", "উপরে ডানে") },
+              { value: "center", label: L("Center", "মাঝখানে") },
+              { value: "tile", label: L("Repeat across the image", "পুরো ছবিজুড়ে") },
+            ]} />
           </Field>
           <Field label={<>{L("Opacity", "অস্বচ্ছতা")}: <BnNumber value={`${opacity}%`} /></>}>
-            <input type="range" min={10} max={100} value={opacity} onChange={(e) => setOpacity(Number(e.target.value))} className="w-full cursor-pointer accent-primary" />
+            <Range min={10} max={100} value={opacity} onChange={setOpacity} />
           </Field>
           <Field label={<>{L("Text size", "লেখার সাইজ")}: <BnNumber value={`${size}%`} /></>}>
-            <input type="range" min={2} max={20} value={size} onChange={(e) => setSize(Number(e.target.value))} className="w-full cursor-pointer accent-primary" />
+            <Range min={2} max={20} value={size} onChange={setSize} />
           </Field>
         </div>
         <div className="flex items-center justify-between gap-4">
-          <label className="flex cursor-pointer items-center gap-2 text-xs text-muted-foreground">
-            <input type="color" value={color} onChange={(e) => setColor(e.target.value)} className="size-8 cursor-pointer rounded border border-border bg-transparent p-0" />
+          <span className="flex items-center gap-2.5 text-sm text-muted-foreground">
+            <ColorPicker value={color} onChange={setColor} aria-label={L("Text color", "লেখার রঙ")} />
             {L("Text color", "লেখার রঙ")}
-          </label>
+          </span>
           <Button type="button" onClick={handleApply} disabled={batch.files.length === 0 || batch.processing || !text.trim()} className="gap-2">
             {batch.processing ? <Loader2 className="size-4 animate-spin" /> : <Stamp className="size-4" />}
             {L("Add watermark", "ওয়াটারমার্ক বসান")}

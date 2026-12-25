@@ -1,6 +1,12 @@
+import { TOOL_AKA } from "./tool-aka";
+import { TOOL_SEO } from "./tool-seo";
 import { getTool, type Localized, type ToolDefinition } from "./tools";
 
 export interface ToolContent {
+  /** Other names people search with. */
+  aka: string[];
+  /** What the tool is for, in two or three sentences */
+  about: Localized | null;
   steps: Localized[];
   faq: Array<{ q: Localized; a: Localized }>;
 }
@@ -34,7 +40,7 @@ const CONTENT: Record<string, Entry> = {
     faq: [[["How can I get better results?", "ভালো ফল পেতে কী করব?"], ["Use a straight, sharp photo of printed text in good light. Handwriting is often read wrongly.", "ছাপা লেখার সোজা ও পরিষ্কার ছবি ভালো আলোতে তুলুন। হাতের লেখা প্রায়ই ভুল পড়া হয়।"]]],
   },
   "image-resizer": {
-    steps: [["Drop your images.", "ছবিগুলো দিন।"], ["Enter pixels or a percentage.", "পিক্সেল বা শতাংশ লিখুন।"], ["Download the resized images.", "নতুন মাপের ছবি নামান।"]],
+    steps: [["Drop your images.", "ছবিগুলো দিন।"], ["Enter the pixels or pick a ready size.", "পিক্সেল লিখুন বা তৈরি মাপ বেছে নিন।"], ["Download the resized images.", "নতুন মাপের ছবি নামান।"]],
     faq: [[["Does making a photo larger improve it?", "ছবি বড় করলে কি মান বাড়ে?"], ["No. It adds pixels but no new detail, so large increases look soft.", "না। পিক্সেল বাড়ে কিন্তু নতুন কিছু যোগ হয় না, তাই বেশি বড় করলে ঝাপসা দেখায়।"]]],
   },
   "image-frame-crop": {
@@ -42,7 +48,7 @@ const CONTENT: Record<string, Entry> = {
     faq: [[["Can I keep the whole photo in a square post?", "স্কয়ার পোস্টে পুরো ছবি রাখা যাবে?"], ["Yes. Use the fit option and the empty sides are filled with your background.", "যাবে। ফিট অপশন দিলে ফাঁকা পাশে আপনার ব্যাকগ্রাউন্ড বসে।"]]],
   },
   "bulk-watermark": {
-    steps: [["Drop all your photos.", "সব ছবি একসাথে দিন।"], ["Write your text or add a logo.", "নাম লিখুন বা লোগো দিন।"], ["Set size and position, then download.", "সাইজ ও জায়গা ঠিক করে নামান।"]],
+    steps: [["Drop all your photos.", "সব ছবি একসাথে দিন।"], ["Write your name or shop.", "আপনার বা দোকানের নাম লিখুন।"], ["Set size and position, then download.", "সাইজ ও জায়গা ঠিক করে নামান।"]],
     faq: [[["Where should a watermark go?", "ওয়াটারমার্ক কোথায় দেব?"], ["A corner looks tidy but is easy to crop out. A light mark over the middle protects better.", "কোণায় দিলে সুন্দর দেখায় কিন্তু কেটে ফেলা সহজ। মাঝখানে হালকা করে দিলে সুরক্ষা বেশি।"]]],
   },
   "color-palette-extractor": {
@@ -78,12 +84,12 @@ const CONTENT: Record<string, Entry> = {
     faq: [[["Which quality is right for printing?", "প্রিন্টের জন্য কোন মান নেব?"], ["Choose 300 DPI. For sharing on a phone, 150 DPI is clear and much smaller.", "৩০০ DPI নিন। ফোনে শেয়ারের জন্য ১৫০ DPI-ই পরিষ্কার ও অনেক ছোট।"]]],
   },
   "pdf-split": {
-    steps: [["Drop a PDF.", "একটি PDF দিন।"], ["Write the pages, such as 1-3, 5.", "পৃষ্ঠা লিখুন, যেমন 1-3, 5।"], ["Download the new file or ZIP.", "নতুন ফাইল বা ZIP নামান।"]],
-    faq: [[["How do I take pages to the end of the file?", "শেষ পর্যন্ত পৃষ্ঠা কীভাবে নেব?"], ["Leave the end empty. For example, 8- means page 8 to the last page.", "শেষ সংখ্যাটি খালি রাখুন। যেমন 8- মানে ৮ থেকে শেষ পৃষ্ঠা।"]]],
+    steps: [["Drop a PDF.", "একটি PDF দিন।"], ["Write the pages, such as 1-3, 5.", "পৃষ্ঠা লিখুন, যেমন ১-৩, ৫।"], ["Download the new file or ZIP.", "নতুন ফাইল বা ZIP নামান।"]],
+    faq: [[["How do I take pages to the end of the file?", "শেষ পর্যন্ত পৃষ্ঠা কীভাবে নেব?"], ["Leave the end empty. For example, 8- means page 8 to the last page.", "শেষ সংখ্যাটি খালি রাখুন। যেমন ৮- মানে ৮ থেকে শেষ পৃষ্ঠা।"]]],
   },
   "pdf-stamp": {
     steps: [["Drop a PDF.", "একটি PDF দিন।"], ["Choose page numbers, a watermark or a code.", "পৃষ্ঠা নম্বর, ওয়াটারমার্ক বা কোড বেছে নিন।"], ["Download the marked file.", "চিহ্ন দেওয়া ফাইল নামান।"]],
-    faq: [[["Can I skip the cover page?", "কভার পাতা বাদ দেওয়া যাবে?"], ["Yes. Write 2- in the pages box to start from page 2.", "যাবে। পৃষ্ঠার ঘরে 2- লিখলে ২য় পৃষ্ঠা থেকে শুরু হবে।"]]],
+    faq: [[["Can I skip the cover page?", "কভার পাতা বাদ দেওয়া যাবে?"], ["Yes. Write 2- in the pages box to start from page 2.", "যাবে। পৃষ্ঠার ঘরে ২- লিখলে ২য় পৃষ্ঠা থেকে শুরু হবে।"]]],
   },
   "video-compressor": {
     steps: [["Drop a video.", "একটি ভিডিও দিন।"], ["Choose how small it should be.", "কতটা ছোট হবে তা বেছে নিন।"], ["Wait for it to finish, then download.", "শেষ হলে নামান।"]],
@@ -127,7 +133,7 @@ const CONTENT: Record<string, Entry> = {
   },
   "srt-converter": {
     steps: [["Drop an SRT or VTT file.", "SRT বা VTT ফাইল দিন।"], ["Move the timing earlier or later.", "সময় আগে বা পরে সরান।"], ["Download as SRT, VTT or plain text.", "SRT, VTT বা সাধারণ লেখা হিসেবে নামান।"]],
-    faq: [[["Subtitles appear too late. What do I enter?", "সাবটাইটেল দেরিতে আসে, কী লিখব?"], ["Enter a minus number. If they are 2 seconds late, enter -2.", "মাইনাস সংখ্যা লিখুন। ২ সেকেন্ড দেরি হলে -2 লিখুন।"]]],
+    faq: [[["Subtitles appear too late. What do I enter?", "সাবটাইটেল দেরিতে আসে, কী লিখব?"], ["Enter a minus number. If they are 2 seconds late, enter -2.", "মাইনাস সংখ্যা লিখুন। ২ সেকেন্ড দেরি হলে -২ লিখুন।"]]],
   },
   "bijoy-unicode": {
     steps: [["Paste Bijoy or Unicode text in its box.", "বিজয় বা ইউনিকোড লেখা তার ঘরে পেস্ট করুন।"], ["Press the convert button.", "রূপান্তর বাটন চাপুন।"], ["Copy the result.", "ফলাফল কপি করুন।"]],
@@ -295,8 +301,10 @@ function sharedFaq(tool: ToolDefinition) {
 export function getToolContent(id: string): ToolContent {
   const tool = getTool(id);
   const entry = CONTENT[id];
-  if (!tool || !entry) return { steps: [], faq: [] };
+  if (!tool || !entry) return { about: null, aka: [], steps: [], faq: [] };
   return {
+    about: TOOL_SEO[id] ? { en: TOOL_SEO[id][2], bn: TOOL_SEO[id][3] } : null,
+    aka: [...(TOOL_AKA[tool.id] ?? [])],
     steps: entry.steps.map(loc),
     faq: [...entry.faq, ...sharedFaq(tool)].map(([q, a]) => ({ q: loc(q), a: loc(a) })),
   };

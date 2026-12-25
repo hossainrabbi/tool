@@ -1,3 +1,4 @@
+import { toLatinDigits } from "./digits.ts";
 const DAY = 86_400_000;
 
 /** Parses YYYY-MM-DD as a UTC day, so results never depend on the visitor's timezone. */
@@ -77,4 +78,26 @@ export function toBanglaDate(d: Date): { day: number; month: string; year: numbe
   let i = 0;
   while (left >= lengths[i]) left -= lengths[i++];
   return { day: left + 1, month: BN_MONTHS[i], year: startYear - 593 };
+}
+
+/** Calendar widgets work with local dates; these two convert without shifting the day. */
+export function isoToLocalDate(iso: string): Date | null {
+  const d = parseDay(iso);
+  return d && new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+}
+export const dayToIso = todayIso;
+
+/** Reads a date typed as day/month/year (or YYYY-MM-DD), with Bangla or English digits. */
+export function parseTypedDay(input: string): string | null {
+  const s = toLatinDigits(input.trim());
+  const dmy = s.match(/^(\d{1,2})[\s/.-]+(\d{1,2})[\s/.-]+(\d{4})$/);
+  const iso = dmy ? `${dmy[3]}-${dmy[2].padStart(2, "0")}-${dmy[1].padStart(2, "0")}` : s;
+  return parseDay(iso) ? iso : null;
+}
+
+/** "9:05" or "09:05:30" to HH:MM:SS; null while incomplete or impossible. */
+export function parseTypedTime(input: string): string | null {
+  const m = input.trim().match(/^(\d{1,2}):(\d{2})(?::(\d{2}))?$/);
+  if (!m || Number(m[1]) > 23 || Number(m[2]) > 59 || Number(m[3] ?? 0) > 59) return null;
+  return `${m[1].padStart(2, "0")}:${m[2]}:${m[3] ?? "00"}`;
 }

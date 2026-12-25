@@ -4,7 +4,8 @@ import React, { useState } from "react";
 import JSZip from "jszip";
 import { Archive, Loader2 } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { CopyButton, ErrorNote, Field, Panel, useL } from "@/components/tools/ui";
+import { ColorPicker, Field } from "@/components/tools/form";
+import { CopyButton, ErrorNote, Panel, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { blobUrl } from "@/lib/blob-url";
@@ -98,7 +99,7 @@ export function FaviconGeneratorTool() {
           <div className="space-y-1.5">
             <p className="text-xs font-medium text-muted-foreground">{L("Background", "ব্যাকগ্রাউন্ড")}</p>
             <div className="flex items-center gap-3">
-              <input type="color" aria-label={L("Background color", "ব্যাকগ্রাউন্ডের রঙ")} value={bg || "#ffffff"} onChange={(e) => setBg(e.target.value)} className="size-10 cursor-pointer rounded-lg border border-border bg-transparent p-0.5" />
+              <ColorPicker value={bg || "#ffffff"} onChange={setBg} aria-label={L("Background color", "ব্যাকগ্রাউন্ডের রঙ")} />
               <Button type="button" size="sm" variant={bg ? "outline" : "secondary"} onClick={() => setBg("")}>{L("Transparent", "স্বচ্ছ")}</Button>
             </div>
           </div>

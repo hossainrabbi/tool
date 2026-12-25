@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { test } from "node:test";
+import { TOOL_AKA } from "../src/config/tool-aka.ts";
+import { CATEGORY_SEO, TOOL_SEO } from "../src/config/tool-seo.ts";
+import { CATEGORY_SEO_BN, TOOL_SEO_BN } from "../src/config/tool-seo-bn.ts";
+import { barePath, localePath } from "../src/lib/i18n/paths.ts";
 import { bijoyToUnicode, unicodeToBijoy } from "../src/lib/bijoy-unicode.ts";
 import * as calc from "../src/lib/calculators.ts";
 import * as color from "../src/lib/color.ts";
 import * as dates from "../src/lib/dates.ts";
+import { cleanNumber, cleanRange, localizeLabel } from "../src/lib/digits.ts";
 import { diffLines } from "../src/lib/diff.ts";
 import { numberToBanglaWords, numberToEnglishWords } from "../src/lib/number-to-bangla-words.ts";
 import * as subs from "../src/lib/subtitles.ts";
@@ -142,4 +148,58 @@ test("page ranges", async () => {
   assert.deepEqual(parsePageRanges("1-3, 5, 8-", 9), [[0, 1, 2], [4], [7, 8]]);
   assert.deepEqual(parsePageRanges("২-৩", 3), [[1, 2]]);
   for (const bad of ["", "0", "4-2", "1-99", "a"]) assert.equal(parsePageRanges(bad, 9), null);
+});
+
+test("typed dates", () => {
+  assert.equal(dates.parseTypedDay("5/3/1999"), "1999-03-05");
+  assert.equal(dates.parseTypedDay("২৯-০২-২০০০"), "2000-02-29");
+  assert.equal(dates.parseTypedDay("31/02/2024"), null);
+  assert.equal(dates.parseTypedDay("1/1/99"), null);
+  assert.equal(dates.dayToIso(dates.isoToLocalDate("2026-12-31")!), "2026-12-31");
+});
+
+test("color picker keeps colors exact", () => {
+  for (const c of [[0, 0, 0], [255, 255, 255], [38, 56, 255], [13, 122, 91], [200, 200, 199]] as color.Rgb[]) assert.deepEqual(color.hsvToRgb(...color.rgbToHsv(...c)), c);
+});
+
+test("every tool has its own search text of a usable length", () => {
+  const ids = [...readFileSync(new URL("../src/config/tools.ts", import.meta.url), "utf8").matchAll(/^  tool\("\w+", "([\w-]+)"/gm)].map((m) => m[1]);
+  for (const list of [TOOL_SEO, TOOL_SEO_BN, TOOL_AKA]) assert.deepEqual(Object.keys(list).sort(), ids.sort());
+  assert.equal(new Set(Object.values(TOOL_SEO_BN).map((x) => x[0])).size, ids.length);
+  for (const [id, [title, description]] of [...Object.entries(TOOL_SEO), ...Object.entries(CATEGORY_SEO), ...Object.entries(TOOL_SEO_BN), ...Object.entries(CATEGORY_SEO_BN)]) {
+    assert.ok(title.length <= 52, `${id} title ${title.length}`);
+    assert.ok(description.length >= 80 && description.length <= 160, `${id} description ${description.length}`);
+  }
+  const all = Object.values(TOOL_SEO);
+  assert.equal(new Set(all.map((s) => s[0])).size, all.length);
+});
+
+test("number fields accept Bangla digits and clean up typing", () => {
+  assert.equal(cleanNumber("১২৩.৫"), "123.5");
+  assert.equal(cleanNumber("1.2.3"), "1.23");
+  assert.equal(cleanNumber("-৫"), "-5");
+  assert.equal(cleanNumber("-5", { negative: false }), "5");
+  assert.equal(cleanNumber("12.", { decimal: true }), "12.");
+  assert.equal(cleanNumber("12.5", { decimal: false }), "12");
+  assert.equal(cleanNumber("1,00,000 tk"), "100000");
+  assert.equal(cleanRange("১-৩, ৫x, 8-"), "1-3, 5, 8-");
+  assert.equal(localizeLabel("1024 px"), "১০২৪ px");
+  assert.equal(localizeLabel("A4 MP3 #2638ff SHA-256"), "A4 MP3 #2638ff SHA-256");
+  assert.equal(localizeLabel("A+ (5.00)"), "A+ (৫.০০)");
+});
+
+test("typed times", () => {
+  assert.equal(dates.parseTypedTime("9:05"), "09:05:00");
+  assert.equal(dates.parseTypedTime("23:59:59"), "23:59:59");
+  assert.equal(dates.parseTypedTime("24:00"), null);
+  assert.equal(dates.parseTypedTime("9:5"), null);
+});
+
+test("language addresses", () => {
+  assert.equal(localePath("bn", "/"), "/bn");
+  assert.equal(localePath("bn", "/tools/pdf-merge"), "/bn/tools/pdf-merge");
+  assert.equal(localePath("en", "/tools/pdf-merge"), "/tools/pdf-merge");
+  assert.equal(barePath("/bn"), "/");
+  assert.equal(barePath("/bn/tools/pdf-merge"), "/tools/pdf-merge");
+  assert.equal(barePath("/bnx"), "/bnx");
 });

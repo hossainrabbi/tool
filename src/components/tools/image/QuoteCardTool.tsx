@@ -2,7 +2,8 @@
 
 import React, { useEffect, useRef, useState } from "react";
 import { Download } from "lucide-react";
-import { Field, Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
+import { Field } from "@/components/tools/form";
+import { Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { saveAs } from "@/lib/download";
@@ -92,7 +93,7 @@ export function QuoteCardTool() {
     <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
       <Panel className="h-fit">
         <Field label={L("Quote", "উক্তি")}><TextArea rows={5} value={quote} onChange={(e) => setQuote(e.target.value)} /></Field>
-        <Field label={L("Name (optional)", "নাম (ঐচ্ছিক)")}><Input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder={L("Who said it", "কার উক্তি")} /></Field>
+        <Field label={L("Name", "নাম")}><Input value={author} onChange={(e) => setAuthor(e.target.value)} placeholder={L("Who said it", "কার উক্তি")} /></Field>
         <Segmented value={shape} onChange={setShape} options={[{ id: "square", label: L("Square", "স্কয়ার") }, { id: "portrait", label: L("Portrait 4:5", "পোর্ট্রেট ৪:৫") }, { id: "story", label: L("Story 9:16", "স্টোরি ৯:১৬") }]} />
         <div className="flex gap-2.5" role="group" aria-label={L("Color", "রঙ")}>
           {THEMES.map((t) => (

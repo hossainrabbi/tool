@@ -2,7 +2,8 @@
 
 import React, { useState } from "react";
 import { Download, Link2, Loader2 } from "lucide-react";
-import { CopyButton, ErrorNote, Field, Panel, TextArea, useL } from "@/components/tools/ui";
+import { Field } from "@/components/tools/form";
+import { CopyButton, ErrorNote, Panel, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -122,8 +123,8 @@ export function UtmLinkBuilderTool() {
         {field("source", L("Source", "সোর্স"), "facebook")}
         {field("medium", L("Medium", "মিডিয়াম"), "cpc")}
         {field("campaign", L("Campaign", "ক্যাম্পেইন"), "eid_sale")}
-        {field("term", L("Term (optional)", "টার্ম (ঐচ্ছিক)"), "")}
-        {field("content", L("Content (optional)", "কনটেন্ট (ঐচ্ছিক)"), "")}
+        {field("term", L("Term", "টার্ম"), "")}
+        {field("content", L("Content", "কনটেন্ট"), "")}
       </div>
       {built && (
         <div className="space-y-3 rounded-xl border border-border bg-muted/40 p-4">

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { toBanglaDigits } from "@/lib/digits";
 import { saveAs } from "@/lib/download";
 import {
   AlertCircle,
@@ -9,11 +10,13 @@ import {
   Loader2,
   Palette,
 } from "lucide-react";
+import { ColorPicker } from "@/components/tools/form";
 import { Dropzone } from "@/components/tools/Dropzone";
 import {
   BatchDownloadBar,
   type BatchDownloadItem,
 } from "@/components/tools/BatchDownloadBar";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
 import { SendToToolButton } from "@/components/tools/SendToToolButton";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -117,7 +120,7 @@ export function RemoveBgTool() {
             } else {
               setProgressStage(
                 locale === "bn"
-                  ? `ছবি প্রসেস হচ্ছে (${i + 1}/${files.length})...`
+                  ? toBanglaDigits(`ছবি প্রসেস হচ্ছে (${i + 1}/${files.length})...`)
                   : `Processing image (${i + 1}/${files.length})...`
               );
             }
@@ -241,18 +244,15 @@ export function RemoveBgTool() {
                 );
               })}
 
-              <label className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-muted-foreground cursor-pointer hover:text-foreground">
-                <input
-                  type="color"
-                  value={customColor}
-                  onChange={(e) => {
-                    setCustomColor(e.target.value);
-                    handleChangeBgColor(e.target.value);
-                  }}
-                  className="size-4 cursor-pointer rounded border-0 bg-transparent p-0"
-                />
-                <span>{locale === "bn" ? "কাস্টম" : "Custom"}</span>
-              </label>
+              <ColorPicker
+                value={customColor}
+                onChange={(hex) => {
+                  setCustomColor(hex);
+                  void handleChangeBgColor(hex);
+                }}
+                aria-label={locale === "bn" ? "কাস্টম রঙ" : "Custom color"}
+                className="size-8 rounded-lg p-1"
+              />
             </div>
           </div>
 
@@ -323,12 +323,7 @@ export function RemoveBgTool() {
                   backgroundPosition: "0 0, 0 8px, 8px -8px, -8px 0",
                 }}
               >
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={item.finalUrl}
-                  alt={item.outputName}
-                  className="max-h-full max-w-full object-contain"
-                />
+                <PreviewImage items={[{ name: item.outputName, url: item.finalUrl }]} className="size-full" />
               </div>
 
               <div className="mt-3 flex items-center justify-between gap-2">

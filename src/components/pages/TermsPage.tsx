@@ -1,10 +1,6 @@
-import type { Metadata } from "next";
-import { Article } from "@/components/pages/Article";
-import { SITE } from "@/lib/site";
+import { Article } from "./Article";
 
-export const metadata: Metadata = { title: "Terms of use (ব্যবহারের শর্ত)", description: `The rules for using ${SITE.name}.`, alternates: { canonical: "/terms" } };
-
-export default function Page() {
+export function TermsPage() {
   return (
     <Article
       title={["Terms of use", "ব্যবহারের শর্ত"]}

@@ -1,11 +1,13 @@
 "use client";
 
 import React, { useState } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { Download, IdCard, Loader2 } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, Field, Panel, Segmented, useL } from "@/components/tools/ui";
+import { Field } from "@/components/tools/form";
+import { ErrorNote, Panel, Segmented, useL } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
 import { saveAs } from "@/lib/download";
@@ -106,7 +108,7 @@ export function BdJobPhotoTool() {
   };
 
   const num = (k: keyof typeof custom, label: string) => (
-    <Field label={label}><Input type="number" min={1} value={custom[k]} onChange={(e) => { setCustom({ ...custom, [k]: e.target.value }); setResult(null); }} /></Field>
+    <Field label={label}><NumberInput min={1} value={custom[k]} onChange={(v) => { setCustom({ ...custom, [k]: v }); setResult(null); }} /></Field>
   );
 
   return (
@@ -138,8 +140,7 @@ export function BdJobPhotoTool() {
       {result && (
         <Panel className="flex flex-col items-center justify-between gap-4 space-y-0 sm:flex-row">
           <div className="flex items-center gap-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={blobUrl(result.blob)} alt={result.name} className="max-h-32 max-w-48 rounded-lg border border-border bg-white" />
+            <PreviewImage items={[{ name: result.name, blob: result.blob }]} className="h-32 w-40 shrink-0 rounded-lg border border-border bg-white" />
             <div className="space-y-1 text-xs">
               <p className="text-sm font-semibold">{result.name}</p>
               <p className="text-muted-foreground"><BnNumber value={`${result.w}×${result.h}`} /> px, <BnNumber value={formatBytes(result.blob.size)} /></p>

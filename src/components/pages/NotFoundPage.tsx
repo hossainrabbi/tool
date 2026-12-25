@@ -1,11 +1,8 @@
-import type { Metadata } from "next";
-import Link from "next/link";
+import { Link } from "@/components/shared/LocaleLink";
 import { T } from "@/components/shared/T";
 import { ToolGridByIds } from "@/components/tools/ToolGridByIds";
 
-export const metadata: Metadata = { title: "Page not found" };
-
-export default function NotFound() {
+export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-24 pt-20 sm:px-6">
       <h1 className="font-display text-4xl font-extrabold sm:text-5xl"><T en="This page does not exist" bn="এই পেজটি নেই" /></h1>

@@ -5,7 +5,8 @@ import { Download, Film, ImagePlay, Loader2, Minimize2, Scissors, VolumeX } from
 import { Dropzone } from "@/components/tools/Dropzone";
 import { FFmpegStatusBanner } from "@/components/tools/media/FFmpegStatusBanner";
 import { TrimRange, durationHandlers } from "@/components/tools/media/TrimRange";
-import { Field, Panel, Select, useL } from "@/components/tools/ui";
+import { Check, Field, Select } from "@/components/tools/form";
+import { Panel, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { formatTime, useFFmpeg } from "@/hooks/useFFmpeg";
@@ -171,35 +172,19 @@ export function VideoTools({ mode }: { mode: VideoMode }) {
             )}
 
             {mode === "trim" && (
-              <label className="flex cursor-pointer items-start gap-2 text-xs text-muted-foreground">
-                <input
-                  type="checkbox"
-                  checked={precise}
-                  onChange={(e) => setPrecise(e.target.checked)}
-                  className="mt-0.5 accent-primary"
-                />
-                {L(
+              <Check checked={precise} onChange={setPrecise}>{L(
                   "Exact cut (slower). Turn off for an instant cut that may start slightly earlier.",
                   "নিখুঁত কাট (একটু ধীর)। বন্ধ করলে সাথে সাথে কাটবে, তবে শুরুটা একটু আগে হতে পারে।"
-                )}
-              </label>
+                )}</Check>
             )}
 
             {mode === "gif" && (
               <div className="grid grid-cols-2 gap-3">
                 <Field label={L("Width", "প্রস্থ")}>
-                  <Select value={gifWidth} onChange={(e) => setGifWidth(Number(e.target.value))}>
-                    {[240, 320, 480, 640].map((w) => (
-                      <option key={w} value={w}>{w}px</option>
-                    ))}
-                  </Select>
+                  <Select value={gifWidth} onChange={setGifWidth} options={[240, 320, 480, 640].map((w) => ({ value: w, label: `${w}px` }))} />
                 </Field>
                 <Field label={L("Frames per second", "প্রতি সেকেন্ডে ফ্রেম")}>
-                  <Select value={gifFps} onChange={(e) => setGifFps(Number(e.target.value))}>
-                    {[8, 12, 15, 20].map((f) => (
-                      <option key={f} value={f}>{f} fps</option>
-                    ))}
-                  </Select>
+                  <Select value={gifFps} onChange={setGifFps} options={[8, 12, 15, 20].map((f) => ({ value: f, label: `${f} fps` }))} />
                 </Field>
               </div>
             )}

@@ -16,6 +16,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { useConfirm } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { useI18n } from "@/lib/i18n/context";
@@ -31,6 +32,7 @@ const BACKUP_KEYS = [
 export function PreferencesBackupDialog() {
   const { locale } = useI18n();
   const { favorites, recents } = usePreferences();
+  const confirm = useConfirm();
   const [open, setOpen] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -195,7 +197,11 @@ export function PreferencesBackupDialog() {
               type="button"
               variant="ghost"
               size="sm"
-              onClick={handleClearAll}
+              onClick={() =>
+                locale === "bn"
+                  ? confirm("সব সেটিংস মুছবেন?", handleClearAll, "পছন্দের টুল, সম্প্রতি ব্যবহৃত টুল, ভাষা ও দোকানের তথ্য মুছে যাবে।")
+                  : confirm("Delete all settings?", handleClearAll, "Your favorites, recent tools, language and shop details will be deleted.")
+              }
               className="gap-1.5 text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 className="size-3.5" />

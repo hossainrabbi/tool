@@ -4,6 +4,8 @@ import { MOVED_TOOLS } from "./src/config/moved-tools";
 const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
+  // English and Bangla have their own root layouts, so 404s need a page outside both.
+  experimental: { globalNotFound: true },
   turbopack: {
     rules: {
       "*.css": {
@@ -12,9 +14,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  // Unknown /bn addresses get the Bangla 404 page (through a tool that does not exist), not the English one.
+  async rewrites() {
+    return { beforeFiles: [], afterFiles: [], fallback: [{ source: "/bn/:rest*", destination: "/bn/tools/404" }] };
+  },
   async redirects() {
     return [
-      ...Object.entries(MOVED_TOOLS).map(([from, to]) => ({ source: `/tools/${from}`, destination: `/tools/${to}`, permanent: true })),
+      ...["", "/bn"].flatMap((lang) => Object.entries(MOVED_TOOLS).map(([from, to]) => ({ source: `${lang}/tools/${from}`, destination: `${lang}/tools/${to}`, permanent: true }))),
       // Old category links: /?category=pdf
       ...["image", "pdf", "media", "text", "social", "dev"].map((id) => ({
         source: "/",

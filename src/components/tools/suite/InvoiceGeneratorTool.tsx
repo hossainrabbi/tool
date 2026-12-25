@@ -1,7 +1,10 @@
 "use client";
 
 import React, { useRef, useState } from "react";
+import { useConfirm } from "@/components/shared/Confirm";
+import { NumberInput } from "@/components/tools/digit-input";
 import { ImagePlus, Plus, Printer, Save, Trash2, X } from "lucide-react";
+import { DatePicker } from "@/components/tools/date-picker";
 import { useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -37,6 +40,7 @@ const num = (s: string) => Math.max(0, Number(s) || 0);
 export function InvoiceGeneratorTool() {
   const L = useL();
   const { locale } = useI18n();
+  const confirm = useConfirm();
   const [shop, setShop] = useState<Shop>(readShop);
   const [info, setInfo] = useState(() => ({ no: "INV-001", date: todayIso(), customer: "", customerInfo: "", note: "" }));
   const [items, setItems] = useState([{ id: 1, name: "", qty: "1", price: "" }]);
@@ -104,7 +108,7 @@ export function InvoiceGeneratorTool() {
               <div className="relative w-fit">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img src={shop.logo} alt={shop.name} className="max-h-16 max-w-40" />
-                <button type="button" aria-label={L("Remove logo", "লোগো সরান")} onClick={() => setShop({ ...shop, logo: undefined })} className="absolute -right-3 -top-3 grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-card print:hidden"><X className="size-3" /></button>
+                <button type="button" aria-label={L("Remove logo", "লোগো সরান")} onClick={() => confirm(L("Remove the logo?", "লোগোটি মুছবেন?"), () => setShop({ ...shop, logo: undefined }))} className="absolute -right-3 -top-3 grid size-6 cursor-pointer place-items-center rounded-full border border-border bg-card print:hidden"><X className="size-3" /></button>
               </div>
             )}
             {text(shop.name, (name) => setShop({ ...shop, name }), L("Your shop name", "দোকানের নাম"), "text-lg font-bold")}
@@ -114,7 +118,7 @@ export function InvoiceGeneratorTool() {
           <div className="space-y-2 sm:text-right print:text-right">
             <h2 className="font-display text-2xl font-bold">{L("Invoice", "ক্যাশ মেমো")}</h2>
             {text(info.no, (no) => setInfo({ ...info, no }), L("Invoice number", "মেমো নম্বর"), "sm:text-right print:text-right")}
-            <Input type="date" value={info.date} aria-label={L("Date", "তারিখ")} onChange={(e) => setInfo({ ...info, date: e.target.value })} className={`${field} print:hidden`} />
+            <DatePicker value={info.date} aria-label={L("Date", "তারিখ")} onChange={(date) => setInfo({ ...info, date })} className="print:hidden" />
             <p className="hidden print:block"><BnNumber value={info.date.split("-").reverse().join("/")} /></p>
             {text(info.customer, (customer) => setInfo({ ...info, customer }), L("Customer name", "ক্রেতার নাম"), "sm:text-right print:text-right")}
             {text(info.customerInfo, (customerInfo) => setInfo({ ...info, customerInfo }), L("Customer phone or address", "ক্রেতার ফোন বা ঠিকানা"), "sm:text-right print:text-right")}
@@ -128,10 +132,10 @@ export function InvoiceGeneratorTool() {
           {items.map((i) => (
             <div key={i.id} className={grid}>
               {text(i.name, (name) => setItem(i.id, { name }), L("Product or service", "পণ্য বা সেবা"))}
-              <Input type="number" min={0} step="any" value={i.qty} aria-label={L("Quantity", "পরিমাণ")} onChange={(e) => setItem(i.id, { qty: e.target.value })} className={`${field} text-right`} />
-              <Input type="number" min={0} step="any" value={i.price} placeholder="0" aria-label={L("Price", "দর")} onChange={(e) => setItem(i.id, { price: e.target.value })} className={`${field} text-right`} />
+              <NumberInput min={0} step="any" value={i.qty} aria-label={L("Quantity", "পরিমাণ")} onChange={(v) => setItem(i.id, { qty: v })} className={`${field} text-right`} />
+              <NumberInput min={0} step="any" value={i.price} placeholder="0" aria-label={L("Price", "দর")} onChange={(v) => setItem(i.id, { price: v })} className={`${field} text-right`} />
               <span className="hidden text-right text-sm font-semibold sm:block print:block">{money(num(i.qty) * num(i.price))}</span>
-              <button type="button" disabled={items.length === 1} aria-label={L("Remove item", "আইটেম সরান")} onClick={() => setItems(items.filter((x) => x.id !== i.id))} className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-30 print:hidden"><Trash2 className="size-4" /></button>
+              <button type="button" disabled={items.length === 1} aria-label={L("Remove item", "আইটেম সরান")} onClick={() => confirm(i.name ? L(`Remove "${i.name}"?`, `"${i.name}" মুছবেন?`) : L("Remove this item?", "আইটেমটি মুছবেন?"), () => setItems(items.filter((x) => x.id !== i.id)))} className="grid size-8 cursor-pointer place-items-center rounded-lg text-muted-foreground hover:text-destructive disabled:opacity-30 print:hidden"><Trash2 className="size-4" /></button>
             </div>
           ))}
           <Button type="button" variant="outline" size="sm" onClick={() => setItems([...items, { id: Math.max(...items.map((i) => i.id)) + 1, name: "", qty: "1", price: "" }])} className="gap-1.5 print:hidden"><Plus className="size-4" />{L("Add item", "আইটেম যোগ করুন")}</Button>
@@ -141,14 +145,14 @@ export function InvoiceGeneratorTool() {
           <div className="space-y-3">
             <p className="text-xs text-muted-foreground">{L("Amount in words", "টাকা কথায়")}</p>
             <p className="text-sm font-semibold">{locale === "bn" ? numberToBanglaWords(total) : numberToEnglishWords(total)}</p>
-            {text(info.note, (note) => setInfo({ ...info, note }), L("Note (optional)", "নোট (ঐচ্ছিক)"))}
+            {text(info.note, (note) => setInfo({ ...info, note }), L("Note", "নোট"))}
           </div>
           <dl className="space-y-2 text-sm">
             <div className="flex justify-between"><dt className="text-muted-foreground">{L("Subtotal", "উপমোট")}</dt><dd>{money(subtotal)}</dd></div>
             {([[L("Discount (৳)", "ছাড় (৳)"), discount, setDiscount, off], [L("VAT (%)", "ভ্যাট (%)"), tax, setTax, taxAmount], [L("Paid (৳)", "জমা (৳)"), paid, setPaid, num(paid)]] as const).map(([label, value, set, amount], i) => (
               <div key={i} className={`flex items-center justify-between ${amount ? "" : "print:hidden"} ${i === 2 ? "order-last" : ""}`}>
                 <dt className="text-muted-foreground">{label}{i === 1 && value ? <span className="hidden print:inline"> <BnNumber value={`${value}%`} /></span> : null}</dt>
-                <dd><Input type="number" min={0} step="any" value={value} placeholder="0" aria-label={label} onChange={(e) => set(e.target.value)} className="h-8 w-28 text-right print:hidden" /><span className="hidden print:inline">{money(amount)}</span></dd>
+                <dd><NumberInput min={0} step="any" value={value} placeholder="0" aria-label={label} onChange={set} className="h-8 w-28 text-right print:hidden" /><span className="hidden print:inline">{money(amount)}</span></dd>
               </div>
             ))}
             <div className="flex justify-between border-t border-border pt-2 text-lg font-bold"><dt>{L("Total", "সর্বমোট")}</dt><dd>{money(total)}</dd></div>

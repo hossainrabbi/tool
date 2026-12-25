@@ -9,6 +9,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useConfirm } from "@/components/shared/Confirm";
 import { Button } from "@/components/ui/button";
 import { useI18n } from "@/lib/i18n/context";
 import { canvasToBlob } from "@/lib/image-utils";
@@ -25,6 +26,7 @@ export function SignaturePadModal({
   onSave,
 }: SignaturePadModalProps) {
   const { locale } = useI18n();
+  const confirm = useConfirm();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const drawingRef = useRef(false);
   const [inkColor, setInkColor] = useState("#0f172a");
@@ -146,7 +148,7 @@ export function SignaturePadModal({
             </div>
 
             <div className="flex items-center gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={handleClear} className="gap-1.5">
+              <Button type="button" variant="outline" size="sm" disabled={!hasStroke} onClick={() => confirm(locale === "bn" ? "স্বাক্ষরটি মুছবেন?" : "Clear the signature?", handleClear)} className="gap-1.5">
                 <Eraser className="size-3.5" />
                 {locale === "bn" ? "মুছুন" : "Clear"}
               </Button>

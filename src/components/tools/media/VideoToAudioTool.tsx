@@ -115,7 +115,7 @@ export function VideoToAudioTool() {
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Format */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">
+            <label className="block text-xs font-medium text-muted-foreground">
               {locale === "bn" ? "অডিও ফরম্যাট" : "Output Format"}
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -139,7 +139,7 @@ export function VideoToAudioTool() {
 
           {/* Bitrate */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">
+            <label className="block text-xs font-medium text-muted-foreground">
               {locale === "bn" ? "বিটরেট (কোয়ালিটি)" : "Bitrate (Quality)"}
             </label>
             <div className="grid grid-cols-3 gap-2">

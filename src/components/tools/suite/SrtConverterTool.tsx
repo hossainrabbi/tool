@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { Download } from "lucide-react";
 import { Dropzone } from "@/components/tools/Dropzone";
-import { ErrorNote, Field, Panel, Segmented, useL } from "@/components/tools/ui";
+import { Check, Field } from "@/components/tools/form";
+import { ErrorNote, Panel, Segmented, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { saveAs } from "@/lib/download";
 import { stripExtension } from "@/lib/image-utils";
@@ -44,13 +45,13 @@ export function SrtConverterTool() {
         <Panel>
           <div className="flex flex-wrap items-end gap-3">
             <Field label={L("Move subtitles (seconds, minus = earlier)", "সাবটাইটেল সরান (সেকেন্ড, মাইনাস = আগে)")}>
-              <Input type="number" step={0.1} value={shift} onChange={(e) => setShift(e.target.value)} className="w-40" />
+              <NumberInput step={0.1} value={shift} onChange={setShift} className="w-40" />
             </Field>
             {[-1, -0.25, 0.25, 1].map((s) => <Button key={s} type="button" variant="outline" className="h-10" onClick={() => nudge(s)}><BnNumber value={`${s > 0 ? "+" : ""}${s}s`} /></Button>)}
           </div>
           <div className="flex flex-wrap gap-5 text-xs text-muted-foreground">
-            <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={removeEmpty} onChange={(e) => setRemoveEmpty(e.target.checked)} className="accent-primary" />{L("Remove empty lines", "খালি লাইন মুছুন")}</label>
-            <label className="flex cursor-pointer items-center gap-2"><input type="checkbox" checked={deduplicate} onChange={(e) => setDeduplicate(e.target.checked)} className="accent-primary" />{L("Remove repeated lines in a row", "পরপর একই লাইন মুছুন")}</label>
+            <Check checked={removeEmpty} onChange={setRemoveEmpty}>{L("Remove empty lines", "খালি লাইন মুছুন")}</Check>
+            <Check checked={deduplicate} onChange={setDeduplicate}>{L("Remove repeated lines in a row", "পরপর একই লাইন মুছুন")}</Check>
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
             <Segmented value={view} onChange={setView} options={[{ id: "srt", label: ".SRT" }, { id: "vtt", label: ".VTT" }, { id: "txt", label: L("Plain text", "সাধারণ লেখা") }]} />

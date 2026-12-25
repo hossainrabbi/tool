@@ -12,7 +12,7 @@ import { usePreferences } from "@/lib/preferences";
 export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
   const L = useL();
   const router = useRouter();
-  const { locale } = useI18n();
+  const { locale, to } = useI18n();
   const { recents } = usePreferences();
   const [query, setQuery] = useState("");
   const close = () => {
@@ -25,7 +25,7 @@ export function CommandPalette({ open, onOpenChange }: { open: boolean; onOpenCh
     tools.length > 0 && (
       <CommandGroup heading={heading}>
         {tools.map((t) => (
-          <CommandItem key={t.id} value={`${heading}-${t.id}`} onSelect={() => { close(); router.push(`/tools/${t.id}`); }}>
+          <CommandItem key={t.id} value={`${heading}-${t.id}`} onSelect={() => { close(); router.push(to(`/tools/${t.id}`)); }}>
             <ToolIcon tool={t} className="size-9 rounded-lg" />
             <span className="min-w-0"><span className="block truncate font-medium">{t.title[locale]}</span><span className="block truncate text-xs text-muted-foreground">{t.description[locale]}</span></span>
           </CommandItem>

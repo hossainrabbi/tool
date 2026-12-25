@@ -1,10 +1,7 @@
-import type { Metadata } from "next";
-import { Article } from "@/components/pages/Article";
+import { Article } from "./Article";
 import { SITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "About (আমাদের সম্পর্কে)", description: `What ${SITE.name} is and how it works.`, alternates: { canonical: "/about" } };
-
-export default function Page() {
+export function AboutPage() {
   return (
     <Article
       title={[`About ${SITE.name}`, `${SITE.name} সম্পর্কে`]}

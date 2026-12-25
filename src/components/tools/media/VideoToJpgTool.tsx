@@ -10,6 +10,7 @@ import {
   Loader2,
   Trash2,
 } from "lucide-react";
+import { useConfirm } from "@/components/shared/Confirm";
 import { Dropzone } from "@/components/tools/Dropzone";
 import {
   BatchDownloadBar,
@@ -17,6 +18,7 @@ import {
 } from "@/components/tools/BatchDownloadBar";
 import { durationHandlers } from "@/components/tools/media/TrimRange";
 import { ErrorNote } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
@@ -41,6 +43,7 @@ type ExtractMode = "current" | "interval" | "ends";
 
 export function VideoToJpgTool() {
   const { locale } = useI18n();
+  const confirm = useConfirm();
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
   const [files, setFiles] = useState<File[]>([]);
@@ -216,7 +219,7 @@ export function VideoToJpgTool() {
           {/* Extraction Controls */}
           <div className="rounded-2xl border border-border bg-card shadow-lift p-5 space-y-5 h-fit">
             <div className="space-y-2">
-              <label className="text-xs font-medium text-muted-foreground">
+              <label className="block text-xs font-medium text-muted-foreground">
                 {locale === "bn" ? "ফ্রেম নেওয়ার মোড" : "Extraction Mode"}
               </label>
               <div className="grid gap-2">
@@ -340,7 +343,7 @@ export function VideoToJpgTool() {
             </h3>
             <button
               type="button"
-              onClick={clearFrames}
+              onClick={() => confirm(locale === "bn" ? "সব ফ্রেম মুছবেন?" : "Delete all frames?", clearFrames)}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground cursor-pointer"
             >
               <Trash2 className="size-3" />
@@ -349,25 +352,20 @@ export function VideoToJpgTool() {
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {frames.map((frame) => (
+            {frames.map((frame, i) => (
               <div
                 key={frame.id}
                 className="flex flex-col rounded-xl border border-border bg-card p-2.5 shadow-xs"
               >
                 <div className="relative overflow-hidden rounded-lg border border-border/60 bg-black aspect-video">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={frame.url}
-                    alt={frame.filename}
-                    className="size-full object-cover"
-                  />
-                  <span className="absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white">
+                  <PreviewImage items={frames.map((f) => ({ name: f.filename, url: f.url }))} index={i} className="size-full" cover />
+                  <span className="pointer-events-none absolute bottom-1.5 left-1.5 rounded bg-black/75 px-1.5 py-0.5 text-[11px] font-medium text-white">
                     <BnNumber value={frame.label} />
                   </span>
                 </div>
                 <div className="mt-2.5 flex items-center justify-between gap-2">
                   <span className="truncate text-xs font-medium text-muted-foreground">
-                    {formatBytes(frame.blob.size)}
+                    <BnNumber value={formatBytes(frame.blob.size)} />
                   </span>
                   <Button
                     type="button"

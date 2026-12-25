@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 
-export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
+export function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
   const L = useL();
   useEffect(() => console.error(error), [error]);
   return (

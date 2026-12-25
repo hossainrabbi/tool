@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import Link from "next/link";
+import { Link } from "@/components/shared/LocaleLink";
 import { LogoMark } from "@/components/shared/Logo";
 import { useL } from "@/components/tools/ui";
 import { TOOL_CATEGORIES, TOOLS } from "@/config/tools";

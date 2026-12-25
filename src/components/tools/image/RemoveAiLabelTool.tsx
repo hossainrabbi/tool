@@ -16,6 +16,7 @@ import {
   type BatchDownloadItem,
 } from "@/components/tools/BatchDownloadBar";
 import { FailedFiles, mapFiles } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { BnNumber } from "@/components/shared/BnNumber";
@@ -173,12 +174,7 @@ export function RemoveAiLabelTool() {
                   className="flex flex-col rounded-2xl border border-border bg-card shadow-lift p-4 shadow-xs"
                 >
                   <div className="flex items-start gap-3.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.outputUrl}
-                      alt={item.outputName}
-                      className="size-16 shrink-0 rounded-lg border border-border object-cover bg-muted"
-                    />
+                    <PreviewImage items={[{ name: item.outputName, url: item.outputUrl }]} className="size-20 shrink-0 rounded-lg border border-border bg-muted" cover />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold text-foreground">
                         {item.outputName}
@@ -246,12 +242,14 @@ export function RemoveAiLabelTool() {
 
                   {/* Size comparison + single download */}
                   <div className="mt-4 flex items-center justify-between gap-2 pt-3 border-t border-border/60">
-                    <div className="text-xs">
-                      <span className="text-muted-foreground line-through">
+                    <div className="text-sm">
+                      <span className="text-foreground">
+                        {locale === "bn" ? "আগে " : "Before "}
                         <BnNumber value={formatBytes(item.originalSize)} />
                       </span>
                       <span className="mx-1.5 text-muted-foreground">→</span>
                       <span className="font-semibold text-foreground">
+                        {locale === "bn" ? "এখন " : "Now "}
                         <BnNumber value={formatBytes(item.outputSize)} />
                       </span>
                       {savedPct > 0 && (

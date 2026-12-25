@@ -1,11 +1,12 @@
 "use client";
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { AlertCircle, Plus, Trash2, X } from "lucide-react";
+import { AlertCircle, Eye, Plus, Trash2, X } from "lucide-react";
+import { useConfirm } from "@/components/shared/Confirm";
+import { PreviewThumb, usePreview } from "@/components/preview/Preview";
 import { useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
-import { BnNumber } from "@/components/shared/BnNumber";
-import { blobUrl } from "@/lib/blob-url";
+import { BnNumber, toBengaliDigits } from "@/components/shared/BnNumber";
 import { useI18n } from "@/lib/i18n/context";
 import { formatBytes } from "@/lib/image-utils";
 import { useIncomingFiles } from "@/lib/tool-handoff";
@@ -17,7 +18,10 @@ export interface DropzoneProps {
   accept?: string;
   multiple?: boolean;
   maxSizeMB?: number;
+  /** false keeps the file row small, for tools that show the file themselves */
   showPreviews?: boolean;
+  /** false when the tool draws its own list of files */
+  list?: boolean;
   className?: string;
   title?: string;
   subtitle?: string;
@@ -70,6 +74,7 @@ export function Dropzone({
   multiple = true,
   maxSizeMB = 50,
   showPreviews = true,
+  list = true,
   className,
   title,
   subtitle,
@@ -77,13 +82,13 @@ export function Dropzone({
 }: DropzoneProps) {
   const L = useL();
   const { locale } = useI18n();
+  const confirm = useConfirm();
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const previews = files.map((file) =>
-    showPreviews && file.type.startsWith("image/") ? blobUrl(file) : null
-  );
+  const openPreview = usePreview();
+  const items = files.map((file) => ({ name: file.name, blob: file }));
 
   const totalSize = useMemo(
     () => files.reduce((acc, f) => acc + f.size, 0),
@@ -120,7 +125,7 @@ export function Dropzone({
     } else if (oversizedNames.length > 0) {
       setError(
         locale === "bn"
-          ? `ফাইল সাইজ সীমা (${maxSizeMB} MB) অতিক্রম করেছে: ${oversizedNames.join(", ")}`
+          ? `ফাইল সাইজ সীমা (${toBengaliDigits(maxSizeMB)} MB) অতিক্রম করেছে: ${oversizedNames.join(", ")}`
           : `File exceeds ${maxSizeMB} MB limit: ${oversizedNames.join(", ")}`
       );
     }
@@ -146,15 +151,23 @@ export function Dropzone({
     return () => window.removeEventListener("paste", onPaste);
   }, []);
 
-  const removeAt = (index: number) => {
-    onFilesChange(files.filter((_, i) => i !== index));
-    setError(null);
-  };
+  const keepsCopy = L("Your own copy on this device stays as it is.", "আপনার ডিভাইসের আসল ফাইলটি থাকবে।");
+  const removeAt = (index: number) =>
+    confirm(L(`Remove "${files[index].name}"?`, `"${files[index].name}" সরাবেন?`), () => {
+      onFilesChange(files.filter((_, i) => i !== index));
+      setError(null);
+    }, keepsCopy);
+  const removeAll = () =>
+    confirm(L(`Remove all ${files.length} files?`, `${toBengaliDigits(files.length)}টি ফাইলের সব সরাবেন?`), () => {
+      onFilesChange([]);
+      setError(null);
+    }, keepsCopy);
 
   useIncomingFiles(handleIncoming);
 
   const compact = files.length > 0;
 
+  // The fills below are solid: the box sits across the edge of the page header, which must not show through.
   return (
     <div className={cn("space-y-4", className)}>
       <div
@@ -174,8 +187,8 @@ export function Dropzone({
           compact ? "px-4 py-4" : "px-6 py-12 sm:py-16",
           disabled && "cursor-not-allowed opacity-60",
           isDragging
-            ? "border-cat bg-cat/15"
-            : "border-cat/45 bg-card hover:border-cat hover:bg-cat/5"
+            ? "border-cat bg-[color-mix(in_srgb,var(--cat,var(--primary))_15%,var(--card))]"
+            : "border-cat/45 bg-card hover:border-cat hover:bg-[color-mix(in_srgb,var(--cat,var(--primary))_5%,var(--card))]"
         )}
       >
         <input
@@ -250,74 +263,42 @@ export function Dropzone({
         </div>
       )}
 
-      {files.length > 0 && (
-        <div className="rounded-2xl border border-border/80 bg-card/90 p-4 shadow-xs">
-          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs">
-              <span className="font-semibold text-foreground">
-                {L("Your files", "আপনার ফাইল")} (
-                <BnNumber value={files.length} />)
-              </span>
-              <span className="text-muted-foreground">·</span>
-              <span className="text-muted-foreground">
-                {locale === "bn" ? "মোট:" : "Total:"}{" "}
-                <BnNumber value={formatBytes(totalSize)} />
-              </span>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                onFilesChange([]);
-                setError(null);
-              }}
-              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground cursor-pointer"
-            >
-              <Trash2 className="size-3" />
-              {L("Clear all", "সব মুছুন")}
-            </button>
-          </div>
-
-          <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
-            {files.map((file, idx) => (
-              <div
-                key={`${file.name}-${file.size}-${idx}`}
-                className="group relative flex items-center gap-3 rounded-xl border border-border/70 bg-muted/30 p-2.5 transition-all hover:border-foreground/20 hover:bg-muted/50"
-              >
-                {showPreviews && previews[idx] ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={previews[idx] ?? ""}
-                    alt={file.name}
-                    className="size-11 shrink-0 rounded-lg object-cover border border-border/60 bg-background"
-                  />
-                ) : (
-                  <div className="flex size-11 shrink-0 items-center justify-center rounded-lg border border-border/60 bg-background text-[11px] font-mono uppercase text-muted-foreground">
-                    {file.name.split(".").pop()?.slice(0, 4) ?? "FILE"}
+      {list && files.length > 0 && (
+        <section aria-label={L("Your files", "আপনার ফাইল")} className="rounded-2xl border border-border bg-card p-4 shadow-lift">
+          {files.length === 1 ? (
+            <div className={cn("flex gap-4", showPreviews ? "flex-col sm:flex-row sm:items-center sm:gap-6" : "items-center")}>
+              <PreviewThumb item={items[0]} onOpen={() => openPreview(items)} className={cn("shrink-0 rounded-xl", showPreviews ? "h-64 w-full sm:h-52 sm:w-64" : "size-14")} />
+              <div className="min-w-0 flex-1">
+                <p className={cn("font-semibold text-foreground", showPreviews ? "break-words text-lg" : "truncate text-sm")}>{files[0].name}</p>
+                <p className="mt-0.5 text-sm text-muted-foreground"><BnNumber value={formatBytes(files[0].size)} /></p>
+                {showPreviews && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    <Button type="button" size="sm" variant="outline" className="gap-1.5" onClick={() => openPreview(items)}><Eye className="size-4" />{L("Preview", "প্রিভিউ")}</Button>
+                    <Button type="button" size="sm" variant="ghost" className="gap-1.5 text-muted-foreground" onClick={() => removeAt(0)}><Trash2 className="size-4" />{L("Remove", "সরান")}</Button>
                   </div>
                 )}
-
-                <div className="min-w-0 flex-1 pr-6">
-                  <p className="truncate text-xs font-medium text-foreground">
-                    {file.name}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    <BnNumber value={formatBytes(file.size)} />
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => removeAt(idx)}
-                  aria-label={L("Remove", "সরান")}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:bg-background hover:text-destructive cursor-pointer"
-                >
-                  <X className="size-3.5" />
-                </button>
               </div>
-            ))}
-          </div>
-        </div>
+              {!showPreviews && <Button type="button" size="icon-sm" variant="ghost" onClick={() => removeAt(0)} aria-label={L("Remove", "সরান")}><X className="size-4" /></Button>}
+            </div>
+          ) : (
+            <>
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-sm">
+                <p><strong><BnNumber value={files.length} /> {L("files", "টি ফাইল")}</strong><span className="text-muted-foreground">, {L("total", "মোট")} <BnNumber value={formatBytes(totalSize)} /></span></p>
+                <Button type="button" size="sm" variant="ghost" className="gap-1.5 text-muted-foreground" onClick={removeAll}><Trash2 className="size-4" />{L("Clear all", "সব মুছুন")}</Button>
+              </div>
+              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {files.map((file, idx) => (
+                  <li key={`${file.name}-${file.size}-${idx}`} className="relative min-w-0 animate-in fade-in zoom-in-95 duration-300">
+                    <PreviewThumb item={items[idx]} cover onOpen={() => openPreview(items, idx)} className="aspect-square w-full rounded-xl" />
+                    <button type="button" onClick={() => removeAt(idx)} aria-label={`${L("Remove", "সরান")}: ${file.name}`} className="absolute left-1.5 top-1.5 grid size-7 cursor-pointer place-items-center rounded-lg bg-ink/80 text-white transition-colors hover:bg-destructive hover:text-destructive-foreground"><X className="size-4" /></button>
+                    <p className="mt-1.5 truncate text-xs font-semibold" title={file.name}>{file.name}</p>
+                    <p className="text-xs text-muted-foreground"><BnNumber value={formatBytes(file.size)} /></p>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </section>
       )}
     </div>
   );

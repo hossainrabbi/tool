@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useSyncExternalStore } from "react";
+import React, { useRef, useState, useSyncExternalStore } from "react";
+import { NumberInput } from "@/components/tools/digit-input";
 import { saveAs } from "@/lib/download";
 import {
   ArrowRight,
@@ -14,9 +15,10 @@ import {
   BatchDownloadBar,
   type BatchDownloadItem,
 } from "@/components/tools/BatchDownloadBar";
+import { Range } from "@/components/tools/form";
 import { FailedFiles, mapFiles } from "@/components/tools/ui";
+import { PreviewImage } from "@/components/preview/Preview";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { SendToToolButton } from "@/components/tools/SendToToolButton";
 import { BnNumber } from "@/components/shared/BnNumber";
 import { blobUrl } from "@/lib/blob-url";
@@ -53,7 +55,8 @@ interface ConvertedResult {
   outputUrl: string;
   width: number;
   height: number;
-  mime: string;
+  /** Nothing smaller came out, so this is the file the user gave. */
+  kept: boolean;
 }
 
 const emptySubscribe = () => () => {};
@@ -70,6 +73,8 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
   const [processing, setProcessing] = useState(false);
   const [results, setResults] = useState<ConvertedResult[]>([]);
   const [failed, setFailed] = useState<string[]>([]);
+  /** What the results on screen were made with. */
+  const [doneWith, setDoneWith] = useState<{ files: File[]; format: OutputFormat; quality: number; maxWidth: string; maxHeight: string } | null>(null);
 
   const avifSupported = useSyncExternalStore(
     emptySubscribe,
@@ -77,9 +82,14 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
     () => false
   );
 
+  /** Counts up with every start, so an older run that is still going gets dropped. */
+  const run = useRef(0);
+
   const handleFilesChange = (next: File[]) => {
     setFiles(next);
     if (next.length === 0) {
+      run.current++;
+      setProcessing(false);
       setResults([]);
       setFailed([]);
     }
@@ -87,13 +97,14 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
 
   const handleConvert = async () => {
     if (files.length === 0) return;
+    const id = ++run.current;
     setProcessing(true);
-
 
     const parsedMaxW = maxWidth ? Math.max(16, Number(maxWidth)) : undefined;
     const parsedMaxH = maxHeight ? Math.max(16, Number(maxHeight)) : undefined;
     try {
       const batch = await mapFiles(files, async (file, i): Promise<ConvertedResult> => {
+        if (id !== run.current) throw new Error("Replaced by a newer run");
         const sourceMime = keepFormatMime(file);
         const targetMime =
           format === "original"
@@ -103,46 +114,64 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
             : format;
         const out = await reencodeCleanImage(file, {
           targetMime,
-          quality: quality / 100,
+          // Above 92% a photo looks no better, but is much bigger and slower to save.
+          quality: (mode === "compress" ? Math.min(quality, 92) : quality) / 100,
           maxWidth: parsedMaxW,
           maxHeight: parsedMaxH,
+          // Photos are often saved at a low quality already, and the slider alone would then change nothing.
+          // So every step also has a size to stay under: 90% of the original at the top, 45% at the bottom.
+          maxBytes: mode === "compress" ? Math.floor(file.size * (0.4 + quality / 200)) : undefined,
         });
-        // Re-encoding an already optimised file can make it bigger: keep the original then.
-        const unchanged =
+        // Re-encoding an already optimised file can make it bigger, whatever the format: keep the original then.
+        const kept =
           mode === "compress" &&
-          file.type === out.mime &&
           out.width === out.originalWidth &&
           out.height === out.originalHeight &&
           out.blob.size >= file.size;
-        const outputBlob = unchanged ? file : out.blob;
+        const outputBlob = kept ? file : out.blob;
         return {
           id: `${file.name}-${i}-${Date.now()}`,
           originalName: file.name,
           originalSize: file.size,
           originalWidth: out.originalWidth,
           originalHeight: out.originalHeight,
-          outputName: `${stripExtension(file.name)}.${extensionFromMime(out.mime)}`,
+          outputName: kept ? file.name : `${stripExtension(file.name)}.${extensionFromMime(out.mime)}`,
           outputBlob,
           outputSize: outputBlob.size,
           outputUrl: blobUrl(outputBlob),
           width: out.width,
           height: out.height,
-          mime: out.mime,
+          kept,
         };
       });
+      if (id !== run.current) return;
       setResults(batch.results);
+      setDoneWith({ files, format, quality, maxWidth, maxHeight });
       setFailed(batch.failed);
     } finally {
-      setProcessing(false);
+      if (id === run.current) setProcessing(false);
     }
   };
 
+  const outdated =
+    results.length > 0 && !processing && doneWith !== null &&
+    (doneWith.files !== files || doneWith.format !== format || doneWith.quality !== quality || doneWith.maxWidth !== maxWidth || doneWith.maxHeight !== maxHeight);
+
   const totalOriginal = results.reduce((sum, r) => sum + r.originalSize, 0);
   const totalOutput = results.reduce((sum, r) => sum + r.outputSize, 0);
-  const totalDeltaPct =
-    totalOriginal > 0
-      ? Math.round(((totalOriginal - totalOutput) / totalOriginal) * 100)
-      : 0;
+  // PNG only makes photos bigger, so the compressor does not offer it.
+  const formats = FORMAT_OPTIONS.filter((o) => mode !== "compress" || o.mime !== "image/png");
+
+  const change = (before: number, after: number) => {
+    const pct = before > 0 ? Math.round((Math.abs(after - before) / before) * 100) : 0;
+    if (pct === 0) return locale === "bn" ? "সাইজ একই আছে" : "Same size";
+    const smaller = after < before;
+    return (
+      <>
+        <BnNumber value={`${pct}%`} /> {locale === "bn" ? (smaller ? "কমেছে" : "বেড়েছে") : smaller ? "smaller" : "larger"}
+      </>
+    );
+  };
 
   const zipItems: BatchDownloadItem[] = results.map((r) => ({
     filename: r.outputName,
@@ -170,11 +199,11 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
         <div className="grid gap-5 md:grid-cols-3">
           {/* Output Format */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">
+            <label className="block text-sm font-medium text-foreground">
               {locale === "bn" ? "আউটপুট ফরম্যাট" : "Save as"}
             </label>
-            <div className="grid grid-cols-5 gap-1.5">
-              {FORMAT_OPTIONS.map((opt) => {
+            <div className="grid auto-cols-fr grid-flow-col gap-1.5">
+              {formats.map((opt) => {
                 const disabled = opt.mime === "image/avif" && !avifSupported;
                 const active = format === opt.mime;
                 return (
@@ -191,7 +220,7 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
                         : opt.label
                     }
                     className={cn(
-                      "h-9 rounded-lg border text-xs font-semibold transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
+                      "h-10 rounded-lg border text-sm font-semibold transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40",
                       active
                         ? "border-primary bg-primary text-primary-foreground"
                         : "border-border bg-muted/40 text-foreground hover:bg-accent"
@@ -206,58 +235,47 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
 
           {/* Quality Slider */}
           <div className="space-y-2">
-            <div className="flex items-center justify-between text-xs">
-              <label
-                htmlFor="quality-slider"
-                className="font-medium text-muted-foreground"
-              >
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-medium text-foreground">
                 {locale === "bn" ? "কোয়ালিটি" : "Quality"}
-              </label>
+              </span>
               <span className="font-semibold text-foreground">
                 <BnNumber value={`${quality}%`} />
               </span>
             </div>
-            <input
-              id="quality-slider"
-              type="range"
-              min={10}
-              max={100}
-              step={1}
-              value={quality}
-              onChange={(e) => setQuality(Number(e.target.value))}
-              className="w-full accent-primary cursor-pointer h-9"
-            />
+            <Range min={10} max={100} value={quality} onChange={setQuality} aria-label={locale === "bn" ? "কোয়ালিটি" : "Quality"} />
           </div>
 
           {/* Optional Resize */}
           <div className="space-y-2">
-            <label className="text-xs font-medium text-muted-foreground">
+            <label className="block text-sm font-medium text-foreground">
               {locale === "bn"
-                ? "সর্বোচ্চ প্রস্থ / উচ্চতা (ঐচ্ছিক, px)"
-                : "Largest width and height in px (optional)"}
+                ? "সর্বোচ্চ প্রস্থ / উচ্চতা (px)"
+                : "Largest width and height (px)"}
             </label>
             <div className="grid grid-cols-2 gap-2">
-              <Input
-                type="number"
+              <NumberInput
                 min={16}
                 placeholder={locale === "bn" ? "প্রস্থ (px)" : "Width"}
                 value={maxWidth}
-                onChange={(e) => setMaxWidth(e.target.value)}
-                className="h-9 text-xs"
+                onChange={setMaxWidth}
+                className="h-10 text-sm"
               />
-              <Input
-                type="number"
+              <NumberInput
                 min={16}
                 placeholder={locale === "bn" ? "উচ্চতা (px)" : "Height"}
                 value={maxHeight}
-                onChange={(e) => setMaxHeight(e.target.value)}
-                className="h-9 text-xs"
+                onChange={setMaxHeight}
+                className="h-10 text-sm"
               />
             </div>
           </div>
         </div>
 
-        <div className="flex justify-end pt-2 border-t border-border/60">
+        <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2 border-t border-border/60 pt-3">
+          <p role="status" className="text-sm text-muted-foreground">
+            {outdated && (locale === "bn" ? "নতুন ফল পেতে বাটনে চাপুন।" : "Press the button to update the results.")}
+          </p>
           <Button
             type="button"
             onClick={handleConvert}
@@ -282,7 +300,7 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
 
       {files.some((f) => f.type === "image/png") &&
         (format === "original" || format === "image/png") && (
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm text-muted-foreground">
             {locale === "bn"
               ? "PNG লসলেস, তাই কোয়ালিটি স্লাইডার কাজ করে না। ছোট ফাইলের জন্য WEBP বেছে নিন।"
               : "PNG is lossless, so the quality slider does not affect it. Choose WEBP for a much smaller file."}
@@ -292,14 +310,10 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
 
       {/* Results */}
       {results.length > 0 && (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div aria-busy={processing} className={cn("grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3", processing && "opacity-60")}>
           {results.map((item) => {
-            const delta = item.originalSize - item.outputSize;
-            const pct =
-              item.originalSize > 0
-                ? Math.round((delta / item.originalSize) * 100)
-                : 0;
-            const saved = delta > 0;
+            const saved = item.outputSize < item.originalSize;
+            const grew = item.outputSize > item.originalSize;
 
             return (
               <div
@@ -307,28 +321,18 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
                 className="flex flex-col rounded-xl border border-border bg-card p-3.5 shadow-xs"
               >
                 <div className="relative overflow-hidden rounded-lg border border-border/60 bg-muted aspect-[16/10]">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
-                    src={item.outputUrl}
-                    alt={item.outputName}
-                    className="size-full object-cover"
-                  />
+                  <PreviewImage items={[{ name: item.outputName, url: item.outputUrl }]} className="size-full" cover />
                   <span
                     className={cn(
-                      "absolute right-2 top-2 rounded-full px-2 py-0.5 text-xs font-semibold shadow-sm",
+                      "pointer-events-none absolute right-2 top-2 rounded-full px-3 py-1 text-sm font-bold shadow-sm",
                       saved
                         ? "bg-success text-card"
-                        : "bg-zinc-900/80 text-white"
+                        : grew
+                          ? "bg-destructive text-destructive-foreground"
+                          : "bg-zinc-900 text-white"
                     )}
                   >
-                    {pct === 0 ? (
-                      locale === "bn" ? "আগের মতোই" : "Same size"
-                    ) : (
-                      <>
-                        {saved ? "-" : "+"}
-                        <BnNumber value={`${Math.abs(pct)}%`} />
-                      </>
-                    )}
+                    {change(item.originalSize, item.outputSize)}
                   </span>
                 </div>
 
@@ -336,20 +340,33 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
                   <p className="truncate text-sm font-semibold text-foreground">
                     {item.outputName}
                   </p>
-                  <p className="mt-0.5 text-xs text-muted-foreground">
+                  <dl className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-muted px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">{locale === "bn" ? "আগে ছিল" : "Before"}</dt>
+                      <dd className="font-semibold text-foreground"><BnNumber value={formatBytes(item.originalSize)} /></dd>
+                    </div>
+                    <div className="rounded-lg bg-muted px-3 py-2">
+                      <dt className="text-xs text-muted-foreground">{locale === "bn" ? "এখন" : "Now"}</dt>
+                      <dd className={cn("font-bold", saved ? "text-success" : grew ? "text-destructive" : "text-foreground")}><BnNumber value={formatBytes(item.outputSize)} /></dd>
+                    </div>
+                  </dl>
+                  <p className="mt-2 text-sm text-muted-foreground">
                     <BnNumber value={`${item.originalWidth}×${item.originalHeight}`} />
-                    <ArrowRight className="mx-1 inline size-3" />
-                    <BnNumber value={`${item.width}×${item.height}`} /> px
+                    {(item.width !== item.originalWidth || item.height !== item.originalHeight) && (
+                      <>
+                        <ArrowRight className="mx-1 inline size-3.5" />
+                        <BnNumber value={`${item.width}×${item.height}`} />
+                      </>
+                    )}{" "}
+                    px
                   </p>
-                  <p className="mt-1.5 text-xs">
-                    <span className="text-muted-foreground line-through">
-                      <BnNumber value={formatBytes(item.originalSize)} />
-                    </span>
-                    <span className="mx-1.5 text-muted-foreground">→</span>
-                    <span className="font-semibold text-foreground">
-                      <BnNumber value={formatBytes(item.outputSize)} />
-                    </span>
-                  </p>
+                  {item.kept && (
+                    <p className="mt-2 text-sm">
+                      {locale === "bn"
+                        ? "ছবিটি এই ফরম্যাটে আর ছোট হয়নি, তাই আসল ফাইলই রাখা হয়েছে। WEBP বেছে দেখুন।"
+                        : "This format could not make it any smaller, so you get your original file. Try WEBP."}
+                    </p>
+                  )}
                 </div>
 
                 <Button
@@ -381,10 +398,9 @@ export function ImageConverterTool({ mode = "convert" }: { mode?: "convert" | "c
         items={zipItems}
         zipFilename="utilbox-converted-images.zip"
         summaryText={
-          totalDeltaPct > 0 ? (
+          totalOutput < totalOriginal ? (
             <>
-              {locale === "bn" ? "মোট সাশ্রয়: " : "Saved "}
-              <BnNumber value={`${totalDeltaPct}%`} />
+              <BnNumber value={formatBytes(totalOriginal)} /> → <BnNumber value={formatBytes(totalOutput)} />, {change(totalOriginal, totalOutput)}
             </>
           ) : undefined
         }

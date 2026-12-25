@@ -3,7 +3,8 @@
 import React, { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Download } from "lucide-react";
-import { ErrorNote, Field, Panel, Segmented, Select, TextArea, useL } from "@/components/tools/ui";
+import { ColorPicker, Field, Select } from "@/components/tools/form";
+import { ErrorNote, Panel, Segmented, TextArea, useL } from "@/components/tools/ui";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { contrastRatio, parseColor } from "@/lib/color";
@@ -64,19 +65,19 @@ export function QrGeneratorTool() {
         {mode === "url" && field("url", L("Website link", "ওয়েবসাইট লিংক"), "https://example.com")}
         {mode === "text" && <Field label={L("Text", "লেখা")}><TextArea rows={4} value={v.text} onChange={(e) => setV({ ...v, text: e.target.value })} /></Field>}
         {mode === "phone" && field("phone", L("Phone number", "ফোন নম্বর"), "+8801700000000")}
-        {mode === "whatsapp" && <>{field("whatsapp", L("WhatsApp number", "WhatsApp নম্বর"), "01700000000")}{field("message", L("Ready message (optional)", "তৈরি মেসেজ (ঐচ্ছিক)"))}</>}
-        {mode === "email" && <>{field("email", L("Email address", "ইমেইল ঠিকানা"), "name@example.com")}{field("subject", L("Subject (optional)", "বিষয় (ঐচ্ছিক)"))}</>}
+        {mode === "whatsapp" && <>{field("whatsapp", L("WhatsApp number", "WhatsApp নম্বর"), "01700000000")}{field("message", L("Ready message", "তৈরি মেসেজ"))}</>}
+        {mode === "email" && <>{field("email", L("Email address", "ইমেইল ঠিকানা"), "name@example.com")}{field("subject", L("Subject", "বিষয়"))}</>}
         {mode === "wifi" && (
           <div className="grid gap-4 sm:grid-cols-2">
             {field("ssid", L("Network name", "নেটওয়ার্কের নাম"))}
-            <Field label={L("Security", "সিকিউরিটি")}><Select value={security} onChange={(e) => setSecurity(e.target.value as typeof security)}><option value="WPA">WPA / WPA2 / WPA3</option><option value="WEP">WEP</option><option value="nopass">{L("No password", "পাসওয়ার্ড নেই")}</option></Select></Field>
+            <Field label={L("Security", "সিকিউরিটি")}><Select value={security} onChange={setSecurity} options={[{ value: "WPA", label: "WPA / WPA2 / WPA3" }, { value: "WEP", label: "WEP" }, { value: "nopass", label: L("No password", "পাসওয়ার্ড নেই") }]} /></Field>
             {security !== "nopass" && field("password", L("Password", "পাসওয়ার্ড"))}
           </div>
         )}
         <div className="grid gap-4 border-t border-border pt-4 sm:grid-cols-3">
-          <Field label={L("Code color", "কোডের রঙ")}><input type="color" value={fg} onChange={(e) => setFg(e.target.value)} className="h-10 w-full cursor-pointer rounded-lg border border-border bg-transparent p-1" /></Field>
-          <Field label={L("Background", "ব্যাকগ্রাউন্ড")}><input type="color" value={bg} onChange={(e) => setBg(e.target.value)} className="h-10 w-full cursor-pointer rounded-lg border border-border bg-transparent p-1" /></Field>
-          <Field label={L("Image size", "ছবির সাইজ")}><Select value={size} onChange={(e) => setSize(e.target.value)}><option value="512">512 px</option><option value="1024">1024 px</option><option value="2048">2048 px</option></Select></Field>
+          <Field label={L("Code color", "কোডের রঙ")}><ColorPicker wide value={fg} onChange={setFg} /></Field>
+          <Field label={L("Background", "ব্যাকগ্রাউন্ড")}><ColorPicker wide value={bg} onChange={setBg} /></Field>
+          <Field label={L("Image size", "ছবির সাইজ")}><Select value={size} onChange={setSize} options={["512", "1024", "2048"].map((s) => ({ value: s, label: `${s} px` }))} /></Field>
         </div>
         {weak && <ErrorNote>{L("These colors are too close. Many phones will not scan this code.", "রঙ দুটি খুব কাছাকাছি। অনেক ফোন এই কোড স্ক্যান করতে পারবে না।")}</ErrorNote>}
         {tooLong && <ErrorNote>{L("This is too long for a QR code. Shorten the text.", "QR কোডের জন্য লেখা বেশি লম্বা। ছোট করুন।")}</ErrorNote>}
