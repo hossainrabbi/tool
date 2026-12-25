@@ -34,7 +34,8 @@ export const baseMetadata: Metadata = {
   twitter: { card: "summary_large_image" },
   // Lets Google show the large share image and a full snippet.
   robots: { googleBot: { index: true, follow: true, "max-image-preview": "large", "max-snippet": -1, "max-video-preview": -1 } },
-  ...(process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION } } : {}),
+  // Proves to Google Search Console that the site is ours. Public, like the file public/google95ca93e81d56f719.html.
+  verification: { google: process.env.NEXT_PUBLIC_GOOGLE_SITE_VERIFICATION || "YQIRUDOtBTLM938u92Mz-7ocjjViePZWu9ZzagtVGRk" },
   ...(ADSENSE_CLIENT ? { other: { "google-adsense-account": ADSENSE_CLIENT } } : {}),
 };
 
