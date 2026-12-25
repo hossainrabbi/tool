@@ -1,0 +1,145 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { bijoyToUnicode, unicodeToBijoy } from "../src/lib/bijoy-unicode.ts";
+import * as calc from "../src/lib/calculators.ts";
+import * as color from "../src/lib/color.ts";
+import * as dates from "../src/lib/dates.ts";
+import { diffLines } from "../src/lib/diff.ts";
+import { numberToBanglaWords, numberToEnglishWords } from "../src/lib/number-to-bangla-words.ts";
+import * as subs from "../src/lib/subtitles.ts";
+import * as text from "../src/lib/text.ts";
+
+const day = (s: string) => dates.parseDay(s)!;
+const nukta = (s: string) =>
+  s.replace(/\u09A1\u09BC/g, "\u09DC").replace(/\u09A2\u09BC/g, "\u09DD").replace(/\u09AF\u09BC/g, "\u09DF");
+
+test("bijoy: known SutonnyMJ text", () => {
+  const u = nukta("আমার সোনার বাংলা, আমি তোমায় ভালোবাসি।");
+  const b = "Avgvi †mvbvi evsjv, Avwg †Zvgvq fv‡jvevwm|";
+  assert.equal(bijoyToUnicode(b), u);
+  assert.equal(unicodeToBijoy(u), b.replace(/‡/g, "†"));
+  assert.equal(unicodeToBijoy("বিদ্যা"), "we`¨v");
+  assert.equal(bijoyToUnicode("Kg©"), "কর্ম");
+  assert.equal(bijoyToUnicode("we‡k¦i"), "বিশ্বের");
+});
+
+test("bijoy: round trip keeps conjuncts, reph and vowel signs", () => {
+  for (const s of [
+    "কর্ম ধর্মীয় সূর্য কার্যালয় কর্তৃপক্ষ নির্বাচন",
+    "শিক্ষা প্রতিষ্ঠান বিজ্ঞান স্বাধীনতা রাষ্ট্র ঐতিহ্য",
+    "ব্যক্তি রূপ গুরুত্বপূর্ণ বৃদ্ধি শ্রেষ্ঠ উদ্যোগ",
+    "মন্ত্রণালয় চাঁদ কৌশল বড় আষাঢ় হঠাৎ দুঃখ পৌঁছে",
+    "স্কুল পর্যন্ত সংস্কৃতি উজ্জ্বল উচ্ছ্বাস লক্ষ্মী ২০২৬",
+    "বিশ্ববিদ্যালয় প্রেসক্লাব সম্ভ্রম ট্রেন গ্রীষ্ম",
+  ]) {
+    assert.equal(bijoyToUnicode(unicodeToBijoy(s)), nukta(s));
+  }
+});
+
+test("age: month ends, leap days and future dates", () => {
+  const span = (a: string, b: string) => {
+    const s = dates.spanBetween(day(a), day(b));
+    return s && [s.years, s.months, s.days];
+  };
+  assert.deepEqual(span("2000-01-31", "2000-03-01"), [0, 1, 1]);
+  assert.deepEqual(span("2000-02-29", "2026-02-28"), [26, 0, 0]);
+  assert.deepEqual(span("1995-12-24", "2026-12-24"), [31, 0, 0]);
+  assert.deepEqual(span("1995-12-25", "2026-12-24"), [30, 11, 29]);
+  assert.equal(span("2027-01-01", "2026-12-24"), null);
+  assert.equal(dates.parseDay("2026-02-30"), null);
+  assert.equal(dates.daysToBirthday(day("2000-02-29"), day("2026-02-28")), 0);
+});
+
+test("bangla calendar", () => {
+  const bn = (s: string) => {
+    const d = dates.toBanglaDate(day(s));
+    return `${d.day} ${d.month} ${d.year}`;
+  };
+  assert.equal(bn("2026-04-14"), "1 বৈশাখ 1433");
+  assert.equal(bn("2026-04-13"), "30 চৈত্র 1432");
+  assert.equal(bn("2026-02-21"), "8 ফাল্গুন 1432");
+  assert.equal(bn("2026-12-16"), "1 পৌষ 1433");
+  assert.equal(bn("2026-03-26"), "12 চৈত্র 1432");
+  assert.equal(bn("2024-02-29"), "16 ফাল্গুন 1430");
+});
+
+test("working days skip Friday and Saturday", () => {
+  assert.equal(dates.workingDays(day("2026-12-20"), day("2026-12-27"), [5, 6]), 5);
+});
+
+test("subtitles: SRT, VTT, short timestamps, numeric lines", () => {
+  const vtt = "WEBVTT - title\nKind: captions\n\n00:01.500 --> 00:03.000 align:start\nHello\n\n1:00:00.000 --> 1:00:01.000\n2024\n";
+  const cues = subs.parseSubtitles(vtt);
+  assert.deepEqual(cues.map((c) => [c.startMs, c.endMs, c.text]), [
+    [1500, 3000, "Hello"],
+    [3600000, 3601000, "2024"],
+  ]);
+  assert.equal(subs.toPlainText(cues), "Hello\n2024");
+  const srt = subs.toSrt(subs.processCues(cues, { shiftMs: -1000 }));
+  assert.match(srt, /^1\n00:00:00,500 --> 00:00:02,000\nHello\n/);
+  assert.deepEqual(subs.parseSubtitles(subs.toSrt(cues)), cues);
+  assert.equal(subs.processCues(cues, { shiftMs: -5000 }).length, 1);
+});
+
+test("diff finds an inserted line instead of marking everything changed", () => {
+  const d = diffLines("a\nb\nc", "x\na\nb\nc")!;
+  assert.deepEqual(d.map((l) => l.status), ["added", "same", "same", "same"]);
+  assert.deepEqual(diffLines("a\n\nb", "a\nb")!.map((l) => l.status), ["same", "removed", "same"]);
+});
+
+test("number to words", () => {
+  assert.equal(numberToBanglaWords(12500), "বারো হাজার পাঁচ শত টাকা মাত্র");
+  assert.equal(numberToBanglaWords(1234567890), "এক শত তেইশ কোটি পঁয়তাল্লিশ লক্ষ সাতষট্টি হাজার আট শত নব্বই টাকা মাত্র");
+  assert.equal(numberToBanglaWords(10.5), "দশ টাকা পঞ্চাশ পয়সা মাত্র");
+  assert.equal(numberToEnglishWords(100001), "One Lakh One Taka Only");
+  assert.equal(numberToEnglishWords(12000000000), "One Thousand Two Hundred Crore Taka Only");
+});
+
+test("calculators", () => {
+  assert.equal(calc.emi(100000, 10, 12).monthly.toFixed(2), "8791.59");
+  assert.equal(calc.emi(1200, 0, 12).monthly, 100);
+  assert.equal(calc.schoolGpa(["A+", "A+", "A", "A", "A-", "B"], "A").toFixed(2), "4.42");
+  assert.equal(calc.schoolGpa(["A+", "F"], "A+"), 0);
+  assert.equal(calc.schoolGpa(["A+", "A+"], "A+"), 5);
+  assert.equal(calc.cgpa([{ credit: 3, point: 4 }, { credit: 1, point: 2 }]), 3.5);
+  assert.equal(calc.bmi(70, 175).toFixed(1), "22.9");
+  assert.equal(calc.convertUnit("land", 1, "bigha", "katha"), 20);
+  assert.equal(calc.convertUnit("land", 1, "acre", "decimal").toFixed(6), "100.000000");
+  assert.equal(calc.convertUnit("temperature", 100, "c", "f"), 212);
+  assert.equal(calc.convertUnit("weight", 1, "bhori", "ana").toFixed(6), "16.000000");
+  assert.equal(calc.takaFormat(1234567), "12,34,567");
+});
+
+test("color", () => {
+  assert.deepEqual(color.parseColor("#0af"), [0, 170, 255]);
+  assert.deepEqual(color.parseColor("hsl(120, 100%, 50%)"), [0, 255, 0]);
+  assert.deepEqual(color.rgbToHsl(255, 0, 0), [0, 100, 50]);
+  assert.equal(color.parseColor("nope"), null);
+  assert.equal(color.contrastRatio([0, 0, 0], [255, 255, 255]), 21);
+});
+
+test("text helpers", () => {
+  assert.equal(text.camelCase("Hello world-foo_bar"), "helloWorldFooBar");
+  assert.equal(text.snakeCase("helloWorld Foo"), "hello_world_foo");
+  assert.equal(text.titleCase("don't STOP me"), "Don't Stop Me");
+  assert.equal(text.decodeBase64(text.encodeBase64("আমার সোনার বাংলা")), "আমার সোনার বাংলা");
+  assert.equal(text.decodeBase64(text.encodeBase64("??>>~~", true)), "??>>~~");
+  assert.throws(() => text.decodeBase64("%%%"));
+  const s = text.textStats("আমি বাংলায় গান গাই। Version 2.5 is out!");
+  assert.equal(s.words, 8);
+  assert.equal(s.sentences, 2);
+  assert.equal(text.textStats("ক্ষ").chars, 1);
+  assert.equal(text.wifiPayload("WPA", 'My;Net', 'a:b"c'), 'WIFI:T:WPA;S:My\\;Net;P:a\\:b\\"c;;');
+  for (let i = 0; i < 200; i++) {
+    const p = text.generatePassword(8, { upper: true, lower: true, digits: true, symbols: true, clear: true });
+    assert.match(p, /^(?=.*[A-Z])(?=.*[a-z])(?=.*\d)(?=.*[^A-Za-z\d]).{8}$/);
+    assert.doesNotMatch(p, /[0Oo1lI|]/);
+  }
+});
+
+test("page ranges", async () => {
+  const { parsePageRanges } = await import("../src/lib/page-range.ts");
+  assert.deepEqual(parsePageRanges("1-3, 5, 8-", 9), [[0, 1, 2], [4], [7, 8]]);
+  assert.deepEqual(parsePageRanges("২-৩", 3), [[1, 2]]);
+  for (const bad of ["", "0", "4-2", "1-99", "a"]) assert.equal(parsePageRanges(bad, 9), null);
+});

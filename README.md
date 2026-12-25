@@ -1,36 +1,34 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UtilBox
 
-## Getting Started
+Free image, PDF, video, Bangla text, calculator and developer tools that run in the browser. The interface is in English and Bangla.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+| Command | What it does |
+| --- | --- |
+| `npm run build` then `npm start` | Production build and server |
+| `npm run lint` | ESLint |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests for the calculation and conversion code |
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Settings
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Copy `.env.example` to `.env.local`. Every value is optional, but set `NEXT_PUBLIC_SITE_URL` and `NEXT_PUBLIC_CONTACT_EMAIL` before going live. `NEXT_PUBLIC_` values are read at build time, so build again after changing them.
 
-## Learn More
+## Add a tool
 
-To learn more about Next.js, take a look at the following resources:
+1. Write the component in `src/components/tools/`.
+2. Add a line to `src/config/tools.ts` with its category, id, icon, names and search words.
+3. Map the id to the component in `src/components/tools/ToolRenderer.tsx`.
+4. Add steps and questions in `src/config/tool-content.ts`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The home page, category page, search, sitemap and footer pick it up from there.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Ads
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Set the AdSense values in `.env.local` to show ads and serve `/ads.txt`. Set the Google Ads values to count conversions from a campaign. Visitors in the EEA, UK and Switzerland must see a consent message: turn it on in AdSense under Privacy & messaging.

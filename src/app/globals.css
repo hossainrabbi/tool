@@ -1,26 +1,238 @@
 @import "tailwindcss";
+@import "tw-animate-css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--card);
+  --color-popover-foreground: var(--card-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--accent);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-success: var(--success);
+  --color-hero: var(--hero);
+  --color-ink: var(--ink);
+  --color-spark: var(--spark);
+  --color-cat: var(--cat, var(--primary));
+  --color-cat-solid: var(--cat-solid, var(--hero));
+  --shadow-lift: var(--lift);
+  --color-ring: var(--primary);
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
+  --radius-3xl: 1.75rem;
+
+  /* Figtree draws Latin, the Bangla families draw what it lacks */
+  --font-sans: var(--font-figtree), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-figtree), var(--font-anek), var(--font-hind), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Bangla letters need a little more size than Latin at the same step */
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.45;
+  --text-sm: 0.9375rem;
+  --text-sm--line-height: 1.55;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+:root {
+  color-scheme: light;
+  /* Change --primary and --hero to recolor the brand. */
+  --background: #ffffff;
+  --foreground: #0c0f1d;
+  --card: #ffffff;
+  --card-foreground: #0c0f1d;
+  --primary: #2638ff;
+  --primary-foreground: #ffffff;
+  --hero: #2638ff;
+  --ink: #0c0f1d;
+  --spark: #ffc53a;
+  --muted: #f4f5f9;
+  --muted-foreground: #565c70;
+  --accent: #eceefa;
+  --success: #0b7a4b;
+  --destructive: #c4202f;
+  --destructive-foreground: #ffffff;
+  --border: #e3e5ee;
+  --input: #c9cddb;
+  --lift: 0 1px 2px rgb(12 15 29 / 0.05), 0 14px 34px -18px rgb(12 15 29 / 0.28);
+
+  /* --cat-*: icons and text. --solid-*: fills that carry white text. */
+  --cat-image: #c2410c;
+  --cat-pdf: #cf1d3b;
+  --cat-media: #6d32e0;
+  --cat-text: #0b7a5c;
+  --cat-calc: #2638ff;
+  --cat-social: #b81c82;
+  --cat-dev: #3c465e;
+
+  --solid-image: #d1480e;
+  --solid-pdf: #cf1d3b;
+  --solid-media: #6d32e0;
+  --solid-text: #0b7a5c;
+  --solid-calc: #2638ff;
+  --solid-social: #b81c82;
+  --solid-dev: #3c465e;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0b0d16;
+  --foreground: #eef0f8;
+  --card: #141724;
+  --card-foreground: #eef0f8;
+  --primary: #8b98ff;
+  --primary-foreground: #080a1c;
+  --hero: #1c2ad1;
+  --muted: #1a1e2d;
+  --muted-foreground: #a2a9bf;
+  --accent: #212638;
+  --success: #4fd39a;
+  --destructive: #ff8791;
+  --destructive-foreground: #2b0508;
+  --border: #272c3f;
+  --input: #3a4159;
+  --lift: 0 1px 2px rgb(0 0 0 / 0.4), 0 18px 40px -18px rgb(0 0 0 / 0.8);
+
+  --cat-image: #ff9d6b;
+  --cat-pdf: #ff8a98;
+  --cat-media: #b79bff;
+  --cat-text: #54d1a8;
+  --cat-calc: #97a3ff;
+  --cat-social: #f58bcb;
+  --cat-dev: #a9b5d1;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    scroll-padding-top: 5rem;
+  }
+  h1,
+  h2 {
+    letter-spacing: -0.022em;
+  }
+  [lang="bn"] h1,
+  [lang="bn"] h2 {
+    letter-spacing: 0;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased selection:bg-primary/20;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      transition-duration: 0.01ms !important;
+      animation-duration: 0.01ms !important;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Bangla digits always use Anek Bangla (see BnNumber) */
+.font-bn-num {
+  font-family: var(--font-anek), var(--font-hind), sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Set --cat and --cat-solid with catStyle() */
+.cat-tint {
+  background: color-mix(in srgb, var(--cat, var(--primary)) 8%, var(--background));
+}
+.cat-soft {
+  color: var(--cat, var(--primary));
+  background: color-mix(in srgb, var(--cat, var(--primary)) 13%, var(--card));
+}
+.checker {
+  background: repeating-conic-gradient(#dfe2ec 0 25%, #fff 0 50%) 0 0 / 18px 18px;
+}
+
+/* FAQ rows */
+details > summary {
+  list-style: none;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Rendered Markdown */
+.prose-basic {
+  line-height: 1.7;
+  > * + * { margin-top: 0.8em; }
+  h1, h2, h3, h4 { font-family: var(--font-display); font-weight: 700; line-height: 1.3; }
+  h1 { font-size: 1.75em; }
+  h2 { font-size: 1.4em; }
+  h3 { font-size: 1.15em; }
+  ul { list-style: disc; padding-left: 1.4em; }
+  ol { list-style: decimal; padding-left: 1.4em; }
+  a { color: var(--primary); text-decoration: underline; }
+  code { font-family: var(--font-mono); font-size: 0.88em; background: var(--muted); padding: 0.1em 0.35em; border-radius: 4px; }
+  pre { background: var(--muted); padding: 1em; border-radius: 8px; overflow-x: auto; }
+  pre code { padding: 0; background: none; }
+  blockquote { border: 1px solid var(--border); border-radius: 8px; padding: 0.6em 1em; color: var(--muted-foreground); }
+  table { border-collapse: collapse; display: block; overflow-x: auto; }
+  th, td { border: 1px solid var(--border); padding: 0.4em 0.8em; text-align: left; }
+  img { max-width: 100%; }
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Printing the invoice prints only the invoice */
+@media print {
+  body:has([data-print-area]) * {
+    visibility: hidden;
+  }
+  body:has([data-print-area]) [data-print-area],
+  body:has([data-print-area]) [data-print-area] * {
+    visibility: visible;
+  }
+  body:has([data-print-area]) [data-print-hide] {
+    display: none !important;
+  }
+  [data-print-area] * {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+  [data-print-area] ::placeholder {
+    color: transparent;
+  }
+  :root,
+  .dark {
+    --background: #fff;
+    --card: #fff;
+    --foreground: #000;
+    --card-foreground: #000;
+    --muted-foreground: #444;
+    --border: #bbb;
+  }
 }
